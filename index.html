@@ -299,12 +299,35 @@ function billOccurrenceStatus(b,my){
   if(t)return status(t);
   return onDay(my,b.dueDay)<today()?"overdue":"pending";
 }
-function obligations(my){
-  const direct=S.transactions.filter(t=>t.kind==="expense"&&!t.card&&!t.payment&&monthOf(t.due||t.date)===my).map(t=>({label:t.description||"Despesa",amount:t.amount,due:t.due||t.date,status:status(t),tx:t.id}));
-  const rec=billsFor(my).filter(b=>!billTx(b.id,my)).map(b=>({label:b.name,amount:b.amount,due:onDay(my,b.dueDay),status:billOccurrenceStatus(b,my),bill:b.id}));
-  const invoices=S.cards.map(c=>invoice(c.id,my)).filter(i=>i.balance>0).map(i=>({label:"Fatura "+cn(i.card),amount:i.balance,due:i.due,status:invoiceStatus(i),card:i.card,my}));
-  return [...direct,...rec,...invoices].sort((a,b)=>a.due.localeCompare(b.due));
+/* Pendências com vencimento entre dois meses, inclusive. */
+function obligationsBetween(from,to){
+  const inRange=my=>my>=from&&my<=to,rows=[],registered=new Set(),invoices=new Map();
+  S.transactions.forEach(t=>{
+    if(t.billId)registered.add(t.billId+"|"+t.billMY);
+    if(t.kind!=="expense")return;
+    if(t.card){
+      const my=transactionInvoice(t),key=invoiceKey(t.card,my);
+      if(inRange(my))invoices.set(key,{card:t.card,my,total:(invoices.get(key)?.total||0)+t.amount});
+    }else if(!t.payment&&inRange(monthOf(t.due||t.date)))rows.push({label:t.description||"Despesa",amount:t.amount,due:t.due||t.date,status:status(t),tx:t.id});
+  });
+  S.bills.forEach(b=>{
+    const step=recurrenceStep(b.recurrence),last=b.end&&b.end<to?b.end:to;
+    for(let my=b.start;my<=last;my=addMonth(my,step)){
+      if(inRange(my)&&activeBill(b,my)&&!registered.has(b.id+"|"+my))rows.push({label:b.name,amount:b.amount,due:onDay(my,b.dueDay),status:onDay(my,b.dueDay)<today()?"overdue":"pending",bill:b.id,my});
+      if(!step)break;
+    }
+  });
+  S.invoicePayments.forEach(p=>{const i=invoices.get(invoiceKey(p.card,p.my));if(i)i.total-=p.amount});
+  invoices.forEach(i=>{
+    if(i.total<=0)return;
+    const due=onDay(i.my,card(i.card).dueDay);
+    rows.push({label:"Fatura "+cn(i.card),amount:i.total,due,status:due<today()?"overdue":"pending",card:i.card,my:i.my});
+  });
+  return rows.sort((a,b)=>a.due.localeCompare(b.due));
 }
+function obligations(my){return obligationsBetween(my,my)}
+function overdueBefore(my){return obligationsBetween("0000-01",addMonth(my,-1)).filter(o=>o.status==="overdue")}
+function obligationAction(o){return o.tx?`payExpense('${o.tx}')`:o.bill?`payBill('${o.bill}','${o.my}')`:`payInvoice('${o.card}','${o.my}')`}
 function render(){
   document.body.classList.toggle("dark",!!S.settings.dark);
   document.body.classList.toggle("blocked",!!blocked);
@@ -336,11 +359,12 @@ function barChart(rows){
 function viewDashboard(){
   const my=ui.month,expenses=spentIn(my),cash=monthCash(my),income=sum(S.transactions.filter(t=>t.kind==="income"&&monthOf(t.date)===my));
   const out=-sum(cash.filter(e=>e.delta<0&&!S.transactions.some(t=>t.id===e.tx&&t.kind==="transfer")),e=>e.delta);
-  const obs=obligations(my),late=obs.filter(o=>o.status==="overdue");
+  const obs=obligations(my),earlier=overdueBefore(my),late=[...earlier,...obs.filter(o=>o.status==="overdue")];
   const categories=S.categories.map(c=>({label:c.name,a:sum(expenses.filter(t=>t.cat===c.id)),b:c.budget})).filter(r=>r.a||r.b);
   const history=Array.from({length:6},(_,j)=>{const m=addMonth(my,j-5);return{label:m.slice(5),a:sum(spentIn(m)),b:sum(S.transactions.filter(t=>t.kind==="income"&&monthOf(t.date)===m))}});
   return `<div class="note">📅 ${esc(labelMY(my))}. Gastos seguem a competência dos lançamentos; fluxo de caixa segue a data efetiva dos pagamentos. Transferências não são despesas.</div>
   ${late.length?`<div class="card warn"><strong>⚠️ ${late.length} obrigação(ões) vencida(s): ${money(sum(late))}</strong></div>`:""}
+  ${earlier.length?cardBox("Vencidas de meses anteriores",obligationTable(earlier)):""}
   <div class="grid g4">${kpi("Gastos por competência",money(sum(expenses)))}${kpi("Receitas do mês",money(income),"good")}${kpi("Saídas efetivas do mês",money(out),"bad")}${kpi("Ainda a pagar no período",money(sum(obs)),"warn")}</div>
   <div class="grid g2">
   ${cardBox("Contas financeiras — saldo no fim do período",S.accounts.map(a=>`<div class="row between"><span>${esc(a.name)} · ${esc(pn(a.person))}</span><strong class="${balance(a.id,onDay(my,31))<0?"bad":"good"}">${money(balance(a.id,onDay(my,31)))}</strong></div><hr style="border:0;border-top:1px solid var(--border)">`).join("")||empty("Cadastre uma conta."))}
@@ -352,7 +376,7 @@ function viewDashboard(){
   <div class="row no-print"><button onclick="movement('income')">＋ Receita</button><button onclick="movement('expense')">＋ Despesa</button><button onclick="movement('transfer')">⇄ Transferência</button></div>`;
 }
 function obligationTable(rows){
-  return rows.length?`<div class="scroll"><table><thead><tr><th>Obrigação</th><th>Vence</th><th>Valor</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(o=>`<tr><td class="wrap">${esc(o.label)}</td><td>${dateBR(o.due)}</td><td>${money(o.amount)}</td><td>${badge(o.status)}</td><td><button onclick="${o.tx?`payExpense('${o.tx}')`:o.bill?`payBill('${o.bill}','${ui.month}')`:`payInvoice('${o.card}','${o.my}')`}">Pagar</button></td></tr>`).join("")}</tbody></table></div>`:empty("Nenhuma obrigação pendente no período.");
+  return rows.length?`<div class="scroll"><table><thead><tr><th>Obrigação</th><th>Vence</th><th>Valor</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(o=>`<tr><td class="wrap">${esc(o.label)}</td><td>${dateBR(o.due)}</td><td>${money(o.amount)}</td><td>${badge(o.status)}</td><td><button onclick="${obligationAction(o)}">Pagar</button></td></tr>`).join("")}</tbody></table></div>`:empty("Nenhuma obrigação pendente no período.");
 }
 
 /* Movimentações, filtros estáveis, seleção em lote e paginação. */
@@ -828,7 +852,7 @@ function viewCalendar(){
   let cells=Array.from({length:offset},()=>`<div></div>`).join("");
   for(let n=1;n<=days;n++){
     const date=onDay(ui.month,n),due=obs.filter(o=>o.due===date),events=cash.filter(e=>e.date===date);
-    cells+=`<div class="day ${date===today()?"today":""}"><b>${n}</b>${due.map(o=>`<button class="${o.status==="overdue"?"danger":""}" onclick="${o.tx?`payExpense('${o.tx}')`:o.bill?`payBill('${o.bill}','${ui.month}')`:`payInvoice('${o.card}','${o.my}')`}">${esc(o.label)}</button>`).join("")}<div class="detail">${events.slice(0,3).map(e=>`<div class="${e.delta<0?"bad":"good"}">${money(e.delta)}</div>`).join("")}${events.length>3?`+${events.length-3} eventos`:""}</div><small>${due.length?"⏰ "+due.length:""}</small></div>`;
+    cells+=`<div class="day ${date===today()?"today":""}"><b>${n}</b>${due.map(o=>`<button class="${o.status==="overdue"?"danger":""}" onclick="${obligationAction(o)}">${esc(o.label)}</button>`).join("")}<div class="detail">${events.slice(0,3).map(e=>`<div class="${e.delta<0?"bad":"good"}">${money(e.delta)}</div>`).join("")}${events.length>3?`+${events.length-3} eventos`:""}</div><small>${due.length?"⏰ "+due.length:""}</small></div>`;
   }
   return cardBox(labelMY(ui.month),`<div class="calendar">${["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(s=>`<b class="small">${s}</b>`).join("")}${cells}</div>`)+cardBox("Agenda de vencimentos",obligationTable(obs));
 }
