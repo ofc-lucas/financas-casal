@@ -1,0 +1,26 @@
+/* Carrega o script do index.html com uma página falsa, para os testes. Nenhum dado real é usado. */
+const vm=require("node:vm"),fs=require("node:fs"),path=require("node:path");
+const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+const script=html.slice(html.indexOf("<script>")+8,html.lastIndexOf("</script>"));
+
+function abrirApp(respostaConfirm=true){
+  const el=()=>({classList:{toggle(){},add(){},remove(){}},style:{},addEventListener(){},append(){},remove(){},close(){},showModal(){},open:false,hidden:false});
+  const els={},guardado=new Map();
+  const ctx=vm.createContext({console,crypto:globalThis.crypto,URL,setTimeout(){},clearTimeout(){},confirm:()=>respostaConfirm,
+    localStorage:{getItem:k=>guardado.get(k)??null,setItem:(k,v)=>guardado.set(k,v)},
+    window:{addEventListener(){}},
+    document:{documentElement:{outerHTML:""},body:el(),createElement:el,querySelector:s=>els[s]??=el(),querySelectorAll:()=>[]}});
+  const run=code=>vm.runInContext(code,ctx);
+  run(script);
+  run(`S.accounts.push({id:"a2",name:"Conta 2",person:"p2",opening:0});
+  S.cards.push({id:"c1",name:"Cartão",person:"p1",closeDay:15,dueDay:25,limit:500000},{id:"c2",name:"Outro",person:"p1",closeDay:31,dueDay:10,limit:500000});
+  var criar=o=>saveMovement({kind:"expense",amount:"100,00",date:"2026-12-10",due:"2026-12-10",person:"p1",account:"wallet",cat:S.categories[0].id,mode:"direct",method:"Pix",description:"x",count:"1",first:"",...o},undefined,"single");
+  // Simula abrir o formulário de edição, mudar só os campos de "o" e salvar.
+  var editar=(i,o,alcance="single")=>{const t=S.transactions[i];saveMovement({amount:amtInput(t.amount),date:t.date,due:t.due||t.date,person:t.person,account:t.account||"wallet",cat:t.cat,
+    mode:t.card?"credit":"direct",card:t.card||"",method:t.payment?.method||"Pix",description:t.description,paid:t.payment?"on":undefined,
+    payDate:t.payment?.date||"2026-12-28",payAccount:t.payment?.account||t.account,payPerson:t.payment?.person||t.person,...o},t,alcance)};
+  var lista=f=>JSON.stringify(S.transactions.map(f));
+  var pagarFatura=(my,amount)=>S.invoicePayments.push({id:id(),card:"c1",my,amount,date:my+"-25",person:"p1",account:"wallet"});`);
+  return {run,lista:f=>JSON.parse(run(`lista(${f})`))};
+}
+module.exports={abrirApp};

@@ -1073,7 +1073,7 @@ function exportJSON(){
    Pagamentos antigos em cartão são convertidos em pagamentos de fatura.
    Métodos antigos viram meios; são criadas contas migradas para seus saldos.
 */
-/* IDs entram em atributos e comandos da página; por isso não podem conter aspas, <, > ou \\. */
+/* IDs entram em atributos e comandos da página; por isso não podem conter aspas, <, > ou \. */
 const SAFE_ID=/^[\p{L}\p{N} _.:-]{1,120}$/u;
 const safeId=v=>typeof v==="string"&&SAFE_ID.test(v);
 /* Usado só na migração: troca caracteres proibidos sempre do mesmo jeito, mantendo os vínculos. */
