@@ -110,6 +110,8 @@ function onDay(my,day){
   return `${my}-${String(Math.min(Math.max(1,+day),last)).padStart(2,"0")}`;
 }
 const dateBR=s=>validDate(s)?s.split("-").reverse().join("/"):esc(s||"—");
+const monthBR=my=>validMY(my)?my.split("-").reverse().join("/"):"—";
+const percent=n=>n.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
 const labelMY=my=>{if(!validMY(my))return"—";const[y,m]=my.split("-");return new Date(+y,+m-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"})};
 const pages={dashboard:"📊 Dashboard",movements:"📋 Movimentações",calendar:"📆 Calendário",cards:"💳 Cartões e faturas",bills:"📅 Contas recorrentes",budget:"🎯 Orçamento",projection:"📈 Projeção anual",goals:"🏆 Metas",assets:"🏦 Patrimônio",projects:"🚀 Projetos",chat:"🤖 Assistente IA",report:"📄 Relatórios",settings:"⚙️ Configurações",editor:"🛠️ Código"};
 const DEFAULT_CATEGORIES=[
@@ -273,8 +275,8 @@ function cashEvents(){
   S.transactions.forEach(t=>{
     if(t.kind==="income")events.push({date:t.date,account:t.account,delta:t.amount,person:t.person,label:t.description||"Receita",tx:t.id});
     if(t.kind==="transfer"){
-      events.push({date:t.date,account:t.from,delta:-t.amount,person:account(t.from)?.person,label:t.description||"Transferência",tx:t.id});
-      events.push({date:t.date,account:t.to,delta:t.amount,person:account(t.to)?.person,label:t.description||"Transferência",tx:t.id});
+      events.push({date:t.date,account:t.from,delta:-t.amount,person:account(t.from)?.person,label:t.description||"Transferência",tx:t.id,transfer:true});
+      events.push({date:t.date,account:t.to,delta:t.amount,person:account(t.to)?.person,label:t.description||"Transferência",tx:t.id,transfer:true});
     }
     if(t.kind==="expense"&&!t.card&&t.payment)events.push({date:t.payment.date,account:t.payment.account,delta:-t.amount,person:t.payment.person,label:t.description||"Despesa",tx:t.id});
   });
@@ -283,6 +285,8 @@ function cashEvents(){
 }
 function balance(a,until=today()){return(account(a)?.opening||0)+sum(cashEvents().filter(e=>e.account===a&&e.date<=until),e=>e.delta)}
 function monthCash(my){return cashEvents().filter(e=>monthOf(e.date)===my)}
+/* Entradas e saídas reais: mover dinheiro entre contas próprias não conta. */
+function realCash(my){return monthCash(my).filter(e=>!e.transfer)}
 function availableCard(cid){const c=card(cid);const months=[...new Set(S.transactions.filter(t=>t.card===cid).map(transactionInvoice))];return(c?.limit||0)-sum(months,my=>invoice(cid,my).balance)}
 function recurrenceStep(rec){return {monthly:1,quarterly:3,annual:12,once:0}[rec]??1}
 function activeBill(b,my){
@@ -357,8 +361,8 @@ function barChart(rows){
   }).join("")}</svg>`;
 }
 function viewDashboard(){
-  const my=ui.month,expenses=spentIn(my),cash=monthCash(my),income=sum(S.transactions.filter(t=>t.kind==="income"&&monthOf(t.date)===my));
-  const out=-sum(cash.filter(e=>e.delta<0&&!S.transactions.some(t=>t.id===e.tx&&t.kind==="transfer")),e=>e.delta);
+  const my=ui.month,expenses=spentIn(my),cash=realCash(my),income=sum(S.transactions.filter(t=>t.kind==="income"&&monthOf(t.date)===my));
+  const out=-sum(cash.filter(e=>e.delta<0),e=>e.delta);
   const obs=obligations(my),earlier=overdueBefore(my),late=[...earlier,...obs.filter(o=>o.status==="overdue")];
   const categories=S.categories.map(c=>({label:c.name,a:sum(expenses.filter(t=>t.cat===c.id)),b:c.budget})).filter(r=>r.a||r.b);
   const history=Array.from({length:6},(_,j)=>{const m=addMonth(my,j-5);return{label:m.slice(5),a:sum(spentIn(m)),b:sum(S.transactions.filter(t=>t.kind==="income"&&monthOf(t.date)===m))}});
@@ -372,7 +376,7 @@ function viewDashboard(){
   </div>
   <div class="grid g2">${cardBox("Gastos e receitas — últimos seis meses",barChart(history)+`<div class="legend">🟪 Gastos 🟩 Receitas</div>`)}
   ${cardBox("Gastos por categoria e orçamento",barChart(categories.slice(0,10))+`<div class="legend">🟪 Gastos 🟩 Orçamento</div>`)}</div>
-  ${cardBox("Fluxo de caixa por pessoa",`<div class="scroll"><table><thead><tr><th>Pessoa</th><th>Entradas</th><th>Saídas</th><th>Fluxo líquido</th></tr></thead><tbody>${S.people.map(p=>{const ev=cash.filter(e=>e.person===p.id&&!S.transactions.some(t=>t.id===e.tx&&t.kind==="transfer"));return `<tr><td>${esc(p.name)}</td><td>${money(sum(ev.filter(e=>e.delta>0),e=>e.delta))}</td><td>${money(-sum(ev.filter(e=>e.delta<0),e=>e.delta))}</td><td>${money(sum(ev,e=>e.delta))}</td></tr>`}).join("")}</tbody></table></div>`)}
+  ${cardBox("Fluxo de caixa por pessoa",`<div class="scroll"><table><thead><tr><th>Pessoa</th><th>Entradas</th><th>Saídas</th><th>Fluxo líquido</th></tr></thead><tbody>${S.people.map(p=>{const ev=cash.filter(e=>e.person===p.id);return `<tr><td>${esc(p.name)}</td><td>${money(sum(ev.filter(e=>e.delta>0),e=>e.delta))}</td><td>${money(-sum(ev.filter(e=>e.delta<0),e=>e.delta))}</td><td>${money(sum(ev,e=>e.delta))}</td></tr>`}).join("")}</tbody></table></div>`)}
   <div class="row no-print"><button onclick="movement('income')">＋ Receita</button><button onclick="movement('expense')">＋ Despesa</button><button onclick="movement('transfer')">⇄ Transferência</button></div>`;
 }
 function obligationTable(rows){
@@ -452,7 +456,7 @@ function transactionResults(){
   <td>${{income:"💚 Receita",expense:"💸 Despesa",transfer:"⇄ Transferência"}[t.kind]}</td>
   <td>${esc(pn(t.person))}</td>
   <td>${esc(t.kind==="transfer"?an(t.from)+" → "+an(t.to):t.card?cn(t.card):an(t.account))}
-  ${t.card?`<br><small class="muted">Fatura ${transactionInvoice(t)}</small>`:""}
+  ${t.card?`<br><small class="muted">Fatura ${monthBR(transactionInvoice(t))}</small>`:""}
   ${t.payment?`<br><small class="good">Pago: ${dateBR(t.payment.date)} · ${esc(an(t.payment.account))}</small>`:""}</td>
   <td>${t.cat?esc(catn(t.cat)):"—"}</td><td class="wrap">${esc(t.description||"—")}</td>
   <td>${t.group?`${t.installN}/${t.installTotal}`:"—"}</td><td>${money(t.amount)}</td><td>${badge(status(t))}</td>
@@ -630,7 +634,7 @@ function checkInvoicePayments(before,after){
   const totalIn=(rows,cid,my)=>sum(rows.filter(t=>t.card===cid&&transactionInvoice(t)===my));
   before.filter(t=>t.card).forEach(t=>{
     const my=transactionInvoice(t),inv=invoice(t.card,my);
-    if(inv.paid>inv.total-totalIn(before,t.card,my)+totalIn(after,t.card,my))throw Error(`A alteração deixaria a fatura ${cn(t.card)} de ${my} com pagamento maior que o total. Desfaça ou ajuste o pagamento da fatura primeiro.`);
+    if(inv.paid>inv.total-totalIn(before,t.card,my)+totalIn(after,t.card,my))throw Error(`A alteração deixaria a fatura ${cn(t.card)} de ${monthBR(my)} com pagamento maior que o total. Desfaça ou ajuste o pagamento da fatura primeiro.`);
   });
 }
 function safeDeleteTransactions(targets){
@@ -699,12 +703,12 @@ function viewCards(){
   <div class="note">A fatura usa o fechamento e vencimento cadastrados. O limite comprometido inclui parcelas futuras não liquidadas. Compras feitas no dia do fechamento entram na próxima fatura.</div>
   <div class="grid g3">${selected.map(c=>{
     const i=invoice(c.id,my),available=availableCard(c.id);
-    return cardBox(c.name,`<div class="row between"><span>Fatura ${my}</span>${badge(invoiceStatus(i))}</div>
+    return cardBox(c.name,`<div class="row between"><span>Fatura ${monthBR(my)}</span>${badge(invoiceStatus(i))}</div>
     <h2>${money(i.total)}</h2><p>Pago: <strong class="good">${money(i.paid)}</strong><br>Saldo da fatura: <strong class="warn">${money(i.balance)}</strong></p>
     <p class="small">Fecha dia ${c.closeDay} · Vence ${dateBR(i.due)}<br>Limite: ${money(c.limit)} · Disponível: <span class="${available<0?"bad":"good"}">${money(available)}</span></p>
     <div class="actions no-print"><button onclick="invoiceDetails('${c.id}','${my}')">Detalhar</button><button ${i.balance?"":"disabled"} onclick="payInvoice('${c.id}','${my}')">Pagar fatura</button><button onclick="editCard('${c.id}')">Editar</button></div>`);
   }).join("")||empty("Cadastre seu cartão em Configurações ou no botão acima.")}</div>
-  ${cardBox("Próximas seis faturas — a partir do período selecionado",`<div class="scroll"><table><thead><tr><th>Cartão</th>${Array.from({length:6},(_,j)=>`<th>${addMonth(my,j)}</th>`).join("")}</tr></thead><tbody>${selected.map(c=>`<tr><td>${esc(c.name)}</td>${Array.from({length:6},(_,j)=>`<td>${money(invoice(c.id,addMonth(my,j)).balance)}</td>`).join("")}</tr>`).join("")}<tr><th>Total a liquidar</th>${Array.from({length:6},(_,j)=>`<th>${money(sum(selected,c=>invoice(c.id,addMonth(my,j)).balance))}</th>`).join("")}</tr></tbody></table></div>`)}
+  ${cardBox("Próximas seis faturas — a partir do período selecionado",`<div class="scroll"><table><thead><tr><th>Cartão</th>${Array.from({length:6},(_,j)=>`<th>${monthBR(addMonth(my,j))}</th>`).join("")}</tr></thead><tbody>${selected.map(c=>`<tr><td>${esc(c.name)}</td>${Array.from({length:6},(_,j)=>`<td>${money(invoice(c.id,addMonth(my,j)).balance)}</td>`).join("")}</tr>`).join("")}<tr><th>Total a liquidar</th>${Array.from({length:6},(_,j)=>`<th>${money(sum(selected,c=>invoice(c.id,addMonth(my,j)).balance))}</th>`).join("")}</tr></tbody></table></div>`)}
   ${selected.map(c=>{
     const i=invoice(c.id,my);
     return cardBox("Compras — "+c.name,`<div class="scroll"><table><thead><tr><th>Data</th><th>Descrição</th><th>Parcela</th><th>Valor</th><th></th></tr></thead><tbody>${i.items.map(t=>`<tr><td>${dateBR(t.date)}</td><td class="wrap">${esc(t.description)}</td><td>${t.group?`${t.installN}/${t.installTotal}`:"—"}</td><td>${money(t.amount)}</td><td><button onclick="editMovement('${t.id}')">Editar</button></td></tr>`).join("")||`<tr><td colspan="5">Sem compras.</td></tr>`}</tbody></table></div>`);
@@ -712,7 +716,7 @@ function viewCards(){
 }
 function invoiceDetails(cid,my){
   const i=invoice(cid,my);
-  modal("Fatura "+cn(cid)+" — "+my,`<p>Total ${money(i.total)} · Pago ${money(i.paid)} · Restante ${money(i.balance)}</p><h4>Pagamentos</h4>${i.payments.map(p=>`<div class="row between"><span>${dateBR(p.date)} · ${esc(an(p.account))} · ${money(p.amount)}</span><button type="button" onclick="undoInvoicePayment('${p.id}')">Desfazer</button></div>`).join("")||empty("Nenhum pagamento.")}`,()=>closeModal(),"Fechar");
+  modal("Fatura "+cn(cid)+" — "+monthBR(my),`<p>Total ${money(i.total)} · Pago ${money(i.paid)} · Restante ${money(i.balance)}</p><h4>Pagamentos</h4>${i.payments.map(p=>`<div class="row between"><span>${dateBR(p.date)} · ${esc(an(p.account))} · ${money(p.amount)}</span><button type="button" onclick="undoInvoicePayment('${p.id}')">Desfazer</button></div>`).join("")||empty("Nenhum pagamento.")}`,()=>closeModal(),"Fechar");
 }
 function payInvoice(cid,my){
   const i=invoice(cid,my);if(!i.balance){toast("Fatura sem saldo pendente.");return}
@@ -721,7 +725,7 @@ function payInvoice(cid,my){
     if(amount>invoice(cid,my).balance)throw Error("O pagamento não pode exceder o saldo da fatura.");
     S.invoicePayments.push({id:id(),card:cid,my,amount,date:f.date,account:f.account,person:f.person,method:f.method,note:f.note});
     commit("Pagamento da fatura registrado; saldo da conta atualizado.");
-  },"Pagar fatura "+cn(cid)+" — "+my,true);
+  },"Pagar fatura "+cn(cid)+" — "+monthBR(my),true);
 }
 function undoInvoicePayment(pid){
   if(!confirm("Desfazer este pagamento de fatura?"))return;
@@ -734,9 +738,9 @@ function viewBills(){
   return `<div class="row between no-print" style="margin-bottom:14px"><span>Competência: ${esc(labelMY(my))}</span><button class="primary" onclick="editBill()">＋ Conta recorrente</button></div>
   ${cardBox("Contas do período",`<div class="scroll"><table><thead><tr><th>Conta</th><th>Previsto</th><th>Vence</th><th>Situação</th><th>Ações</th></tr></thead><tbody>${active.map(b=>{
     const t=billTx(b.id,my),st=billOccurrenceStatus(b,my);
-    return `<tr><td>${esc(b.name)}</td><td>${money(b.amount)}</td><td>${dateBR(onDay(my,b.dueDay))}</td><td>${badge(st)}${t?.card?`<br>Fatura ${transactionInvoice(t)}`:""}${t?`<br><small>Real: ${money(t.amount)}</small>`:""}</td><td><div class="actions">${t?`${t.card?`<button onclick="payInvoice('${t.card}','${transactionInvoice(t)}')">Fatura</button>`:!t.payment?`<button onclick="payExpense('${t.id}')">Pagar</button>`:""}<button onclick="undoBill('${b.id}','${my}')">Desfazer ocorrência</button>`:`<button onclick="payBill('${b.id}','${my}')">Registrar</button>`}<button onclick="editBill('${b.id}')">Editar conta</button></div></td></tr>`;
+    return `<tr><td>${esc(b.name)}</td><td>${money(b.amount)}</td><td>${dateBR(onDay(my,b.dueDay))}</td><td>${badge(st)}${t?.card?`<br>Fatura ${monthBR(transactionInvoice(t))}`:""}${t?`<br><small>Real: ${money(t.amount)}</small>`:""}</td><td><div class="actions">${t?`${t.card?`<button onclick="payInvoice('${t.card}','${transactionInvoice(t)}')">Fatura</button>`:!t.payment?`<button onclick="payExpense('${t.id}')">Pagar</button>`:""}<button onclick="undoBill('${b.id}','${my}')">Desfazer ocorrência</button>`:`<button onclick="payBill('${b.id}','${my}')">Registrar</button>`}<button onclick="editBill('${b.id}')">Editar conta</button></div></td></tr>`;
   }).join("")||`<tr><td colspan="5">Nenhuma conta ativa neste período.</td></tr>`}</tbody></table></div>`)}
-  ${cardBox("Todas as contas cadastradas",`<div class="scroll"><table><thead><tr><th>Nome</th><th>Valor</th><th>Recorrência</th><th>Início / término</th><th>Ativa</th><th></th></tr></thead><tbody>${S.bills.map(b=>`<tr><td>${esc(b.name)}</td><td>${money(b.amount)}</td><td>${{monthly:"Mensal",quarterly:"Trimestral",annual:"Anual",once:"Uma vez"}[b.recurrence]}</td><td>${b.start} → ${b.end||"Sem fim"}${b.count?` · ${b.count} ocorrências`:""}</td><td>${b.active?"Sim":"Não"}</td><td><div class="actions"><button onclick="editBill('${b.id}')">Editar</button><button onclick="toggleBill('${b.id}')">${b.active?"Pausar":"Ativar"}</button><button class="danger" onclick="deleteBill('${b.id}')">Excluir</button></div></td></tr>`).join("")}</tbody></table></div>`)} `;
+  ${cardBox("Todas as contas cadastradas",`<div class="scroll"><table><thead><tr><th>Nome</th><th>Valor</th><th>Recorrência</th><th>Início / término</th><th>Ativa</th><th></th></tr></thead><tbody>${S.bills.map(b=>`<tr><td>${esc(b.name)}</td><td>${money(b.amount)}</td><td>${{monthly:"Mensal",quarterly:"Trimestral",annual:"Anual",once:"Uma vez"}[b.recurrence]}</td><td>${monthBR(b.start)} → ${b.end?monthBR(b.end):"Sem fim"}${b.count?` · ${b.count} ocorrências`:""}</td><td>${b.active?"Sim":"Não"}</td><td><div class="actions"><button onclick="editBill('${b.id}')">Editar</button><button onclick="toggleBill('${b.id}')">${b.active?"Pausar":"Ativar"}</button><button class="danger" onclick="deleteBill('${b.id}')">Excluir</button></div></td></tr>`).join("")}</tbody></table></div>`)} `;
 }
 function editBill(bid=""){
   const b=S.bills.find(x=>x.id===bid)||{name:"",amount:0,dueDay:10,start:ui.month,end:"",count:"",recurrence:"monthly",cat:S.categories[0]?.id,person:S.people[0]?.id};
@@ -772,7 +776,7 @@ function deleteBill(bid){
 function payBill(bid,my){
   const b=S.bills.find(x=>x.id===bid);
   if(!b||billTx(bid,my)){toast("Esta ocorrência já foi registrada.");return}
-  modal("Registrar ocorrência — "+b.name,`<div class="note">Competência ${my}. Uma cobrança no cartão será liquidada pela fatura, sem saída imediata de caixa.</div><div class="formgrid">
+  modal("Registrar ocorrência — "+b.name,`<div class="note">Competência ${monthBR(my)}. Uma cobrança no cartão será liquidada pela fatura, sem saída imediata de caixa.</div><div class="formgrid">
   ${field("amount","Valor real (R$)",amtInput(b.amount),"text","required")}
   ${field("date","Data da cobrança / pagamento",today(),"date","required")}
   ${selectField("person","Quem realizou / pagou",options(S.people,b.person))}
@@ -807,7 +811,7 @@ function viewBudget(){
   return `<div class="grid g3">${kpi("Orçamento",money(budget))}${kpi("Gastos por competência",money(total))}${kpi("Disponível",money(budget-total),total>budget?"bad":"good")}</div>
   ${cardBox("Orçamento por categoria",S.categories.map(c=>{
     const used=sum(expenses.filter(t=>t.cat===c.id)),pct=c.budget?used/c.budget*100:null,color=pct>100?"var(--bad)":pct>80?"var(--warn)":"var(--good)";
-    return `<div style="padding:12px 0;border-bottom:1px solid var(--border)"><div class="row between"><strong>${esc(c.name)}</strong><span>${money(used)} / ${money(c.budget)} <button class="no-print" onclick="editCategory('${c.id}')">Editar</button></span></div><div class="progress"><div style="width:${pct===null?(used?100:0):Math.min(100,pct)}%;background:${pct===null&&used?"var(--warn)":color}"></div></div><div class="row between small"><span class="${pct>100?"bad":""}">${pct===null?(used?"⚠️ Gasto sem orçamento":"Sem orçamento"):pct.toFixed(1)+"% utilizado"}</span><span>${used>c.budget?"Excedido em "+money(used-c.budget):money(c.budget-used)+" restante"}</span></div></div>`;
+    return `<div style="padding:12px 0;border-bottom:1px solid var(--border)"><div class="row between"><strong>${esc(c.name)}</strong><span>${money(used)} / ${money(c.budget)} <button class="no-print" onclick="editCategory('${c.id}')">Editar</button></span></div><div class="progress"><div style="width:${pct===null?(used?100:0):Math.min(100,pct)}%;background:${pct===null&&used?"var(--warn)":color}"></div></div><div class="row between small"><span class="${pct>100?"bad":""}">${pct===null?(used?"⚠️ Gasto sem orçamento":"Sem orçamento"):percent(pct)+" utilizado"}</span><span>${used>c.budget?"Excedido em "+money(used-c.budget):money(c.budget-used)+" restante"}</span></div></div>`;
   }).join(""))}
   ${cardBox("Comparativo",barChart(S.categories.map(c=>({label:c.name.slice(0,9),a:sum(expenses.filter(t=>t.cat===c.id)),b:c.budget})))+`<div class="legend">🟪 Gasto 🟩 Orçamento</div>`)}`;
 }
@@ -842,7 +846,7 @@ function viewProjection(){
   return `<div class="note">Projeção de ${year}. Meses anteriores ao atual usam os valores registrados; do mês atual em diante são estimativas. Despesas variáveis e receitas usam a média dos três meses anteriores, incluindo meses sem registros. Projetos são estimativas adicionais: não os inclua se já estiverem integralmente lançados.</div>
   <div class="grid g4">${kpi("Gastos registrados no ano",money(sum(rows,r=>r.actual)))}${kpi("Gastos projetados",money(sum(rows,r=>r.projected)))}${kpi("Receitas projetadas",money(sum(rows,r=>r.income)))}${kpi("Saldo projetado",money(sum(rows,r=>r.balance)))}</div>
   ${cardBox("Projeção anual",barChart(rows.map(r=>({label:r.my.slice(5),a:r.projected,b:r.income})))+`<div class="legend">🟪 Gastos projetados 🟩 Receitas projetadas</div>`)}
-  ${cardBox("Detalhamento — mesma fonte do gráfico",`<div class="scroll"><table><thead><tr><th>Mês</th><th>Registrado</th><th>Fixos / parcelas</th><th>Recorrentes adicionais</th><th>Variáveis estimadas</th><th>Projetos adicionais</th><th>Projetado</th><th>Receitas</th><th>Saldo</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.my}</td><td>${money(r.actual)}</td><td>${money(r.knownFixed)}</td><td>${r.past?"—":money(r.recurring)}</td><td>${money(r.estimatedVariable)}</td><td>${r.past?"—":money(r.projects)}</td><td>${money(r.projected)}</td><td>${money(r.income)}</td><td class="${r.balance<0?"bad":"good"}">${money(r.balance)}</td></tr>`).join("")}</tbody></table></div>`)}`;
+  ${cardBox("Detalhamento — mesma fonte do gráfico",`<div class="scroll"><table><thead><tr><th>Mês</th><th>Registrado</th><th>Fixos / parcelas</th><th>Recorrentes adicionais</th><th>Variáveis estimadas</th><th>Projetos adicionais</th><th>Projetado</th><th>Receitas</th><th>Saldo</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${monthBR(r.my)}</td><td>${money(r.actual)}</td><td>${money(r.knownFixed)}</td><td>${r.past?"—":money(r.recurring)}</td><td>${money(r.estimatedVariable)}</td><td>${r.past?"—":money(r.projects)}</td><td>${money(r.projected)}</td><td>${money(r.income)}</td><td class="${r.balance<0?"bad":"good"}">${money(r.balance)}</td></tr>`).join("")}</tbody></table></div>`)}`;
 }
 
 /* Calendário com datas reais de vencimento e caixa. */
@@ -863,7 +867,7 @@ function viewGoals(){
   return `<div class="row no-print" style="margin-bottom:14px"><button class="primary" onclick="editGoal()">＋ Meta</button></div><div class="note">Cada meta usa uma conta de reserva. Aportes e retiradas são transferências, não despesas. O saldo considera o fim do período selecionado.</div><div class="grid g3">${S.goals.map(g=>{
     const current=goalCurrent(g),pct=g.target?current/g.target*100:0;
     const history=S.transactions.filter(t=>t.kind==="transfer"&&(t.to===g.account||t.from===g.account)).sort((a,b)=>b.date.localeCompare(a.date));
-    return cardBox(g.name,`<strong>${money(current)} / ${money(g.target)}</strong><div class="progress"><div style="width:${Math.max(0,Math.min(100,pct))}%"></div></div><p class="small">${pct.toFixed(1)}% · Prazo: ${dateBR(g.deadline)}<br>Conta: ${esc(an(g.account))}</p><div class="actions no-print"><button onclick="goalTransfer('${g.id}',false)">Aportar</button><button onclick="goalTransfer('${g.id}',true)">Retirar</button><button onclick="editGoal('${g.id}')">Editar</button><button class="danger" onclick="deleteGoal('${g.id}')">Excluir</button></div><h4>Histórico</h4>${history.slice(0,8).map(t=>`<div class="row between small"><span>${dateBR(t.date)} · ${t.to===g.account?"Aporte":"Retirada"}</span><span>${money(t.amount)} <button class="no-print" onclick="deleteMovement('${t.id}')">Desfazer</button></span></div>`).join("")||empty("Sem transferências.")}`);
+    return cardBox(g.name,`<strong>${money(current)} / ${money(g.target)}</strong><div class="progress"><div style="width:${Math.max(0,Math.min(100,pct))}%"></div></div><p class="small">${percent(pct)} · Prazo: ${dateBR(g.deadline)}<br>Conta: ${esc(an(g.account))}</p><div class="actions no-print"><button onclick="goalTransfer('${g.id}',false)">Aportar</button><button onclick="goalTransfer('${g.id}',true)">Retirar</button><button onclick="editGoal('${g.id}')">Editar</button><button class="danger" onclick="deleteGoal('${g.id}')">Excluir</button></div><h4>Histórico</h4>${history.slice(0,8).map(t=>`<div class="row between small"><span>${dateBR(t.date)} · ${t.to===g.account?"Aporte":"Retirada"}</span><span>${money(t.amount)} <button class="no-print" onclick="deleteMovement('${t.id}')">Desfazer</button></span></div>`).join("")||empty("Sem transferências.")}`);
   }).join("")||empty("Cadastre sua primeira meta.")}</div>`;
 }
 function editGoal(gid=""){
@@ -914,7 +918,7 @@ function editAsset(aid=""){
   });
 }
 function viewProjects(){
-  return `<button class="primary no-print" onclick="editProject()">＋ Projeto</button><div class="grid g3" style="margin-top:14px">${S.projects.map(p=>cardBox(p.name,`<p>${esc(p.note||"")}</p><strong>${money(p.amount)}</strong><p class="small">${esc(p.status)} · ${p.count||1} parcela(s)<br>${dateBR(p.start)} → ${dateBR(p.end)}<br>${p.enabled?"📈 Incluído na projeção":"Fora da projeção"}</p><div class="progress"><div style="width:${p.milestones?.length?p.milestones.filter(m=>m.done).length/p.milestones.length*100:0}%"></div></div>${(p.milestones||[]).map((m,j)=>`<label class="small"><input type="checkbox" ${m.done?"checked":""} onchange="toggleMilestone('${p.id}',${j},this.checked)"> ${esc(m.name)}</label>`).join("")}<div class="actions no-print"><button onclick="editProject('${p.id}')">Editar</button><button class="danger" onclick="deleteRecord('projects','${p.id}')">Excluir</button></div>`)).join("")||empty("Nenhum projeto.")}</div>`;
+  return `<button class="primary no-print" onclick="editProject()">＋ Projeto</button><div class="grid g3" style="margin-top:14px">${S.projects.map(p=>cardBox(p.name,`<p>${esc(p.note||"")}</p><strong>${money(p.amount)}</strong><p class="small">${{planning:"Planejamento",active:"Ativo",completed:"Concluído",cancelled:"Cancelado"}[p.status]||"—"} · ${p.count||1} parcela(s)<br>${dateBR(p.start)} → ${dateBR(p.end)}<br>${p.enabled?"📈 Incluído na projeção":"Fora da projeção"}</p><div class="progress"><div style="width:${p.milestones?.length?p.milestones.filter(m=>m.done).length/p.milestones.length*100:0}%"></div></div>${(p.milestones||[]).map((m,j)=>`<label class="small"><input type="checkbox" ${m.done?"checked":""} onchange="toggleMilestone('${p.id}',${j},this.checked)"> ${esc(m.name)}</label>`).join("")}<div class="actions no-print"><button onclick="editProject('${p.id}')">Editar</button><button class="danger" onclick="deleteRecord('projects','${p.id}')">Excluir</button></div>`)).join("")||empty("Nenhum projeto.")}</div>`;
 }
 function editProject(pid=""){
   const p=S.projects.find(x=>x.id===pid)||{name:"",amount:0,count:1,start:today(),end:"",status:"planning",enabled:false,milestones:[],note:""};
@@ -1016,14 +1020,14 @@ function saveAISettings(){
   save("Configuração salva; chave mantida somente na sessão.");
 }
 function aiContext(){
-  const expenses=spentIn(ui.month),cash=monthCash(ui.month);
+  const expenses=spentIn(ui.month),cash=realCash(ui.month);
   return `Você é um assistente financeiro. Responda em português, sem inventar dados e distinguindo competência e caixa.
-Período: ${ui.month}.
+Período: ${monthBR(ui.month)}. Hoje: ${dateBR(today())}.
 Gastos por competência: ${money(sum(expenses))}.
 Entradas efetivas: ${money(sum(cash.filter(e=>e.delta>0),e=>e.delta))}.
 Saídas efetivas: ${money(-sum(cash.filter(e=>e.delta<0),e=>e.delta))}.
 Categorias (gasto / orçamento): ${S.categories.map(c=>`${c.name}: ${money(sum(expenses.filter(t=>t.cat===c.id)))}/${money(c.budget)}`).join("; ")}.
-Obrigações pendentes: ${obligations(ui.month).map(o=>`${o.label}: ${money(o.amount)} vence ${o.due}`).join("; ")}.
+Obrigações pendentes: ${obligations(ui.month).map(o=>`${o.label}: ${money(o.amount)} vence ${dateBR(o.due)}`).join("; ")}.
 Metas: ${S.goals.map(g=>`${g.name}: ${money(goalCurrent(g))}/${money(g.target)}`).join("; ")}.
 Dados são resumos. Não há acesso a extratos bancários externos.`;
 }
@@ -1066,10 +1070,10 @@ async function sendChat(){
 
 /* Relatórios e CSV com proteção contra fórmulas. */
 function viewReport(){
-  const my=ui.month,expenses=spentIn(my),cash=monthCash(my),transfers=new Set(S.transactions.filter(t=>t.kind==="transfer").map(t=>t.id)),real=cash.filter(e=>!transfers.has(e.tx));
+  const my=ui.month,expenses=spentIn(my),real=realCash(my);
   return `<div class="row between no-print"><span>Relatório ${esc(labelMY(my))}</span><div class="row"><button onclick="window.print()">Imprimir / PDF</button><button onclick="exportCSV(false)">CSV</button></div></div>
   <div class="grid g4">${kpi("Gastos por competência",money(sum(expenses)))}${kpi("Entradas de caixa",money(sum(real.filter(e=>e.delta>0),e=>e.delta)))}${kpi("Saídas de caixa",money(-sum(real.filter(e=>e.delta<0),e=>e.delta)))}${kpi("Fluxo líquido",money(sum(real,e=>e.delta)))}</div>
-  ${cardBox("Competência por categoria",`<div class="scroll"><table><thead><tr><th>Categoria</th><th>Gasto</th><th>Orçamento</th><th>Utilização</th></tr></thead><tbody>${S.categories.map(c=>{const used=sum(expenses.filter(t=>t.cat===c.id));return `<tr><td>${esc(c.name)}</td><td>${money(used)}</td><td>${money(c.budget)}</td><td>${c.budget?(used/c.budget*100).toFixed(1)+"%":used?"Sem orçamento":"—"}</td></tr>`}).join("")}</tbody></table></div>`)}
+  ${cardBox("Competência por categoria",`<div class="scroll"><table><thead><tr><th>Categoria</th><th>Gasto</th><th>Orçamento</th><th>Utilização</th></tr></thead><tbody>${S.categories.map(c=>{const used=sum(expenses.filter(t=>t.cat===c.id));return `<tr><td>${esc(c.name)}</td><td>${money(used)}</td><td>${money(c.budget)}</td><td>${c.budget?percent(used/c.budget*100):used?"Sem orçamento":"—"}</td></tr>`}).join("")}</tbody></table></div>`)}
   ${cardBox("Fluxo efetivo — inclui pagamentos de fatura sem duplicar compras",`<div class="scroll"><table><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Pessoa</th><th>Valor</th></tr></thead><tbody>${real.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<tr><td>${dateBR(e.date)}</td><td class="wrap">${esc(e.label)}</td><td>${esc(an(e.account))}</td><td>${esc(pn(e.person))}</td><td class="${e.delta<0?"bad":"good"}">${money(e.delta)}</td></tr>`).join("")}</tbody></table></div>`)}
   ${cardBox("Pendências do período",obligationTable(obligations(my)))}
   <p class="small muted">Gerado em ${new Date().toLocaleString("pt-BR")} · Finanças Pro 5. Valores em centavos inteiros.</p>`;
