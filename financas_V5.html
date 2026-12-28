@@ -32,6 +32,8 @@ dialog::backdrop{background:#0008}dialog h3{margin:0}dialog .head,dialog .foot{p
 .toast{position:fixed;bottom:20px;right:20px;max-width:min(480px,90vw);background:var(--text);color:var(--card);padding:12px 18px;border-radius:10px;z-index:100;box-shadow:0 5px 30px #0003}
 .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.day{padding:8px;border:1px solid var(--border);border-radius:8px;min-height:90px;font-size:11px}.day b{display:block;margin-bottom:6px}.day.today{border:2px solid var(--primary)}.day button{font-size:10px;padding:3px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
 .chat{max-height:55vh;overflow:auto}.message{padding:12px;border:1px solid var(--border);border-radius:10px;margin:10px 0;white-space:pre-wrap;line-height:1.6}.message.user{background:var(--bg)}
+#saveNotice{position:sticky;bottom:0;z-index:15;background:#b91c1c;color:white;padding:12px 20px}#saveNotice .row{margin-top:8px}
+body.blocked aside,body.blocked header{display:none}body.blocked main{margin:0}
 #menuBtn{display:none}.chart{width:100%;height:210px}.legend{font-size:11px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap}
 @media(max-width:1050px){.g4,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){aside{transform:translateX(-100%);transition:transform .2s}aside.open{transform:none;box-shadow:10px 0 60px #0008}main{margin:0}#menuBtn{display:block}header{padding:10px;flex-wrap:wrap}#content{padding:12px}.g2,.g3,.g4{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:1fr}.day{min-height:60px;padding:4px}.day .detail{display:none}header h2{font-size:14px}}
@@ -59,6 +61,7 @@ dialog::backdrop{background:#0008}dialog h3{margin:0}dialog .head,dialog .foot{p
 </div>
 </header>
 <div id="content"></div>
+<div id="saveNotice" role="alert" hidden></div>
 </main>
 <dialog id="modal"></dialog>
 <input id="importFile" type="file" accept=".json,application/json" hidden onchange="importFile(this)">
@@ -132,12 +135,78 @@ function toast(text,bad=false){
   const e=document.createElement("div");e.className="toast";e.textContent=text;if(bad)e.style.background="#b91c1c";
   document.body.append(e);setTimeout(()=>e.remove(),5000);
 }
+
+/* Gravação segura.
+   lastRaw: último texto que esta aba leu ou gravou; se o navegador tiver outro, outra aba salvou depois.
+   unsaved: há alterações na tela que o navegador recusou gravar.
+   blocked: a base salva não pôde ser lida; nada é gravado até a pessoa escolher como recuperar.
+*/
+const KEY_PREVIOUS=KEY+"_previous",KEY_DAMAGED=KEY+"_damaged";
+let lastRaw=null,unsaved=false,blocked=null;
+function setUnsaved(message=""){
+  unsaved=!!message;
+  const n=$("#saveNotice");n.hidden=!unsaved;
+  n.innerHTML=unsaved?`<strong>⚠️ Suas últimas alterações NÃO foram salvas.</strong> ${esc(message)}<div class="row"><button onclick="save('Alterações salvas.')">Tentar salvar de novo</button><button onclick="exportJSON()">Exportar backup</button></div>`:"";
+}
+function writeState(next){
+  const raw=JSON.stringify(next);
+  localStorage.setItem(KEY,raw);
+  lastRaw=raw;blocked=null;setUnsaved();
+}
+/* Só avisa sucesso quem recebe true daqui. */
 function persist(){
-  try{localStorage.setItem(KEY,JSON.stringify(S));return true}
-  catch(e){toast("Não foi possível salvar no navegador. Exporte um backup agora. "+e.message,true);return false}
+  if(blocked){toast("Recupere a base antes de fazer alterações.",true);return false}
+  try{
+    const stored=localStorage.getItem(KEY);
+    if(stored!==null&&stored!==lastRaw){
+      if(unsaved){setUnsaved("Outra aba também alterou os dados. Exporte um backup desta aba e depois recarregue a página.");return false}
+      adoptStored(stored);
+      toast("Os dados mudaram em outra aba. Esta tela foi atualizada e sua última alteração não foi aplicada: faça-a novamente.",true);
+      return false;
+    }
+    writeState(S);return true;
+  }catch(e){setUnsaved("O navegador recusou a gravação ("+e.message+"). Exporte um backup antes de fechar esta página.");return false}
+}
+function save(text=""){
+  const ok=persist();render();
+  if(ok&&text)toast(text);
+  return ok;
 }
 function commit(text="Salvo."){
-  persist();closeModal();render();toast(text);
+  const ok=persist();closeModal();render();
+  if(ok)toast(text);
+}
+/* Passa a usar o texto salvo no navegador; se for inválido, bloqueia em vez de sobrescrever. */
+function adoptStored(raw){
+  lastRaw=raw;
+  try{S=validateState(JSON.parse(raw));blocked=null}
+  catch(e){S=fresh();blocked={raw,message:e.message}}
+  const ids=new Set(S.transactions.map(t=>t.id));
+  ui.selected.forEach(tid=>{if(!ids.has(tid))ui.selected.delete(tid)});
+}
+/* Acompanha gravações de outras abas. Com um cadastro aberto, espera ele ser fechado. */
+function syncFromOtherTab(){
+  if(unsaved||$("#modal").open)return;
+  let stored;try{stored=localStorage.getItem(KEY)}catch(e){return}
+  if(stored===null||stored===lastRaw)return;
+  adoptStored(stored);render();
+  if(!blocked)toast("Dados atualizados: houve alteração em outra aba.");
+}
+/* Antes de trocar a base inteira, guarda a atual. Base ilegível vai para uma chave própria. */
+function backupCurrent(){
+  if(blocked)localStorage.setItem(KEY_DAMAGED,blocked.raw);
+  else localStorage.setItem(KEY_PREVIOUS,unsaved?JSON.stringify(S):localStorage.getItem(KEY)??JSON.stringify(S));
+}
+function damagedCopy(){try{return blocked?.raw??localStorage.getItem(KEY_DAMAGED)}catch(e){return null}}
+function downloadDamaged(){
+  const raw=damagedCopy();if(raw===null){toast("Não há cópia danificada.",true);return}
+  download(raw,`financas_v5_danificado_${today()}.json`,"application/json");
+}
+function viewRecovery(){
+  return cardBox("Não foi possível abrir seus dados",`<div class="note">Os dados continuam guardados neste navegador e nada foi apagado. Para protegê-los, o programa fica bloqueado até você escolher uma opção.<br>Motivo: ${esc(blocked.message)}</div>
+  <p><strong>1.</strong> Baixe uma cópia dos dados como estão.</p><button class="primary" onclick="downloadDamaged()">Baixar cópia dos dados</button>
+  <p><strong>2.</strong> Depois, escolha como continuar:</p><div class="row"><button onclick="$('#importFile').click()">Importar um backup JSON</button><button onclick="recoverPrevious()">Recuperar base anterior</button><button class="danger" onclick="clearAll()">Começar do zero</button></div>
+  <p class="muted small">Em qualquer opção, os dados com problema também ficam guardados neste navegador e podem ser baixados em Configurações.</p>`);
 }
 function account(a){return S.accounts.find(x=>x.id===a)}
 function person(p){return S.people.find(x=>x.id===p)}
@@ -167,9 +236,10 @@ function modal(title,html,handler,button="Salvar"){
 }
 function closeModal(){if($("#modal").open)$("#modal").close()}
 $("#modal").addEventListener("click",e=>{if(e.target===$("#modal"))closeModal()});
+$("#modal").addEventListener("close",syncFromOtherTab);
 function go(page){ui.page=page;ui.selected.clear();ui.pageNo=1;$("#sidebar").classList.remove("open");render()}
 function changeMonth(n){ui.month=addMonth(ui.month,n);ui.pageNo=1;render()}
-function toggleDark(){S.settings.dark=!S.settings.dark;persist();render()}
+function toggleDark(){S.settings.dark=!S.settings.dark;save()}
 function kpi(label,value,cls=""){return `<div class="card kpi"><strong class="${cls}">${esc(value)}</strong><span>${esc(label)}</span></div>`}
 function cardBox(title,body){return `<section class="card"><h3>${esc(title)}</h3>${body}</section>`}
 function empty(text){return `<div class="empty">${esc(text)}</div>`}
@@ -236,6 +306,8 @@ function obligations(my){
 }
 function render(){
   document.body.classList.toggle("dark",!!S.settings.dark);
+  document.body.classList.toggle("blocked",!!blocked);
+  if(blocked){$("#content").innerHTML=viewRecovery();return}
   $("#period").value=ui.month;
   $("#title").textContent=pages[ui.page]||"Finanças";
   $("#nav").innerHTML=Object.entries(pages).map(([key,title])=>`<button class="${ui.page===key?"active":""}" onclick="go('${key}')">${esc(title)}</button>`).join("");
@@ -498,13 +570,13 @@ function deleteMovement(tid){
       commit("Parcelas excluídas.");
     },"Excluir");
   }else if(confirm("Excluir esta movimentação e seus efeitos no caixa?")){
-    try{safeDeleteTransactions([t]);persist();render();toast("Excluída.")}catch(e){toast(e.message,true)}
+    try{safeDeleteTransactions([t]);save("Excluída.")}catch(e){toast(e.message,true)}
   }
 }
 function bulkDelete(){
   const targets=S.transactions.filter(t=>ui.selected.has(t.id));if(!targets.length){toast("Selecione movimentações.");return}
   if(!confirm(`Excluir ${targets.length} movimentações e seus efeitos no caixa?`))return;
-  try{safeDeleteTransactions(targets);persist();render();toast("Movimentações excluídas.")}catch(e){toast(e.message,true)}
+  try{safeDeleteTransactions(targets);save("Movimentações excluídas.")}catch(e){toast(e.message,true)}
 }
 function paymentForm(amount,callback,title="Registrar pagamento",allowAmount=false){
   modal(title,`<div class="note">Valor: <strong>${money(amount)}</strong>. O pagamento afeta o saldo da conta na data efetiva.</div><div class="formgrid">
@@ -525,7 +597,7 @@ function payExpense(tid){
 }
 function undoExpense(tid){
   const t=S.transactions.find(t=>t.id===tid);if(!t?.payment)return;
-  if(confirm("Desfazer pagamento? A despesa permanecerá cadastrada.")){delete t.payment;persist();render();toast("Pagamento desfeito.")}
+  if(confirm("Desfazer pagamento? A despesa permanecerá cadastrada.")){delete t.payment;save("Pagamento desfeito.")}
 }
 function bulkPay(){
   const targets=S.transactions.filter(t=>ui.selected.has(t.id));
@@ -609,10 +681,10 @@ function calculateBillEnd(){
   const start=$("#start").value,n=+$("#count").value,rec=$("#recurrence").value;
   if(validMY(start)&&Number.isInteger(n)&&n>0)$("#end").value=addMonth(start,recurrenceStep(rec)*(n-1));
 }
-function toggleBill(bid){const b=S.bills.find(x=>x.id===bid);b.active=!b.active;persist();render()}
+function toggleBill(bid){const b=S.bills.find(x=>x.id===bid);b.active=!b.active;save()}
 function deleteBill(bid){
   if(!confirm("Excluir o cadastro recorrente? Movimentações anteriores serão mantidas."))return;
-  S.bills=S.bills.filter(b=>b.id!==bid);persist();render();
+  S.bills=S.bills.filter(b=>b.id!==bid);save();
 }
 function payBill(bid,my){
   const b=S.bills.find(x=>x.id===bid);
@@ -643,7 +715,7 @@ function payBill(bid,my){
 function undoBill(bid,my){
   const t=billTx(bid,my);if(!t)return;
   if(!confirm("Remover esta ocorrência e desfazer seu efeito no caixa?"))return;
-  try{safeDeleteTransactions([t]);persist();render();toast("Ocorrência desfeita, independentemente do mês do pagamento.")}catch(e){toast(e.message,true)}
+  try{safeDeleteTransactions([t]);save("Ocorrência desfeita, independentemente do mês do pagamento.")}catch(e){toast(e.message,true)}
 }
 
 /* Orçamento e projeções: função única para tabela e gráfico. */
@@ -742,7 +814,7 @@ function goalTransfer(gid,withdraw){
 }
 function deleteGoal(gid){
   if(!confirm("Excluir a meta? A conta de reserva e o histórico serão mantidos."))return;
-  S.goals=S.goals.filter(g=>g.id!==gid);persist();render();
+  S.goals=S.goals.filter(g=>g.id!==gid);save();
 }
 
 /* Patrimônio e projetos. */
@@ -778,9 +850,9 @@ function editProject(pid=""){
     upsert("projects",{...p,id:pid||id(),name:f.name.trim(),amount,count,start:f.start,end:f.end,status:f.status,enabled:!!f.enabled,milestones,note:f.note});commit();
   });
 }
-function toggleMilestone(pid,j,done){S.projects.find(p=>p.id===pid).milestones[j].done=done;persist()}
+function toggleMilestone(pid,j,done){S.projects.find(p=>p.id===pid).milestones[j].done=done;save()}
 function upsert(collection,record){const index=S[collection].findIndex(x=>x.id===record.id);if(index<0)S[collection].push(record);else S[collection][index]=record}
-function deleteRecord(collection,rid){if(confirm("Excluir este item?")){S[collection]=S[collection].filter(x=>x.id!==rid);persist();render()}}
+function deleteRecord(collection,rid){if(confirm("Excluir este item?")){S[collection]=S[collection].filter(x=>x.id!==rid);save()}}
 
 /* Configurações e cadastros, exclusões protegidas por referências. */
 function viewSettings(){
@@ -796,7 +868,7 @@ function viewSettings(){
   ${field("endpoint","Backend próprio opcional — URL HTTPS",S.settings.aiEndpoint||"","url")}
   ${field("apiKey","Chave da sessão — não persistida","","password",'autocomplete="off"')}
   <button onclick="saveAISettings()">Salvar configuração / sessão</button>`)}
-  ${cardBox("Backup e recuperação",`<div class="row"><button onclick="exportJSON()">Exportar JSON</button><button onclick="$('#importFile').click()">Importar JSON</button><button onclick="exportCSV(false)">CSV completo</button><button onclick="recoverPrevious()">Recuperar pré-importação</button></div><p class="muted small">Importações substituem a base após validação. Um backup anterior é salvo antes da troca.</p><p><button onclick="importLegacyBrowser()">Importar dados v3 deste navegador</button></p><p><button class="danger" onclick="clearAll()">Apagar dados desta versão</button></p>`)}
+  ${cardBox("Backup e recuperação",`<div class="row"><button onclick="exportJSON()">Exportar JSON</button><button onclick="$('#importFile').click()">Importar JSON</button><button onclick="exportCSV(false)">CSV completo</button><button onclick="recoverPrevious()">Recuperar pré-importação</button>${damagedCopy()!==null?`<button onclick="downloadDamaged()">Baixar cópia danificada</button>`:""}</div><p class="muted small">Importações substituem a base após validação. Um backup anterior é salvo antes da troca.</p><p><button onclick="importLegacyBrowser()">Importar dados v3 deste navegador</button></p><p><button class="danger" onclick="clearAll()">Apagar dados desta versão</button></p>`)}
   </div>`;
 }
 function editPerson(pid=""){
@@ -851,7 +923,7 @@ function saveAISettings(){
   S.settings.aiProvider=provider;S.settings.aiModel=$("#model").value.trim();S.settings.aiEndpoint=$("#endpoint").value.trim();
   if(S.settings.aiEndpoint&&!S.settings.aiEndpoint.startsWith("https://")&&!S.settings.aiEndpoint.startsWith("http://localhost")){toast("Use backend HTTPS ou localhost.",true);return}
   if($("#apiKey").value.trim())sessionKeys[provider]=$("#apiKey").value.trim();
-  persist();toast("Configuração salva; chave mantida somente na sessão.");
+  save("Configuração salva; chave mantida somente na sessão.");
 }
 function aiContext(){
   const expenses=spentIn(ui.month),cash=monthCash(ui.month);
@@ -1095,15 +1167,15 @@ function replaceImported(next,legacy=false){
   const warning=legacy?"\nDados antigos serão migrados. Revise contas criadas, saldos iniciais e ciclos de fatura. Chaves antigas não serão importadas.":"";
   if(!confirm("Substituir a base atual? Um backup pré-importação será salvo."+warning))return;
   try{
-    localStorage.setItem(KEY+"_previous",JSON.stringify(S));
+    backupCurrent();
     // Salvar a nova base antes de substituir o estado em memória.
-    localStorage.setItem(KEY,JSON.stringify(next));
+    writeState(next);
     S=next;ui.selected.clear();ui.chat=[];sessionKeys={gemini:"",openai:""};render();toast("Importação concluída. Revise os saldos e as faturas.");
   }catch(e){toast("Não foi possível salvar a importação. A base em memória não foi substituída. Exporte seus dados.",true)}
 }
 function recoverPrevious(){
   try{
-    const raw=localStorage.getItem(KEY+"_previous");if(!raw)throw Error("Não há backup pré-importação.");
+    const raw=localStorage.getItem(KEY_PREVIOUS);if(!raw)throw Error("Não há backup pré-importação.");
     const next=validateState(JSON.parse(raw));replaceImported(next);
   }catch(e){toast(e.message,true)}
 }
@@ -1118,7 +1190,7 @@ function importLegacyBrowser(){
 function clearAll(){
   if(!confirm("Apagar os dados desta versão? Os dados antigos não serão apagados."))return;
   if(!confirm("Exporte um JSON antes. Confirmar exclusão?"))return;
-  try{localStorage.setItem(KEY+"_previous",JSON.stringify(S));const next=fresh();localStorage.setItem(KEY,JSON.stringify(next));S=next;ui.selected.clear();ui.chat=[];sessionKeys={gemini:"",openai:""};render();toast("Base reiniciada; backup anterior disponível.")}catch(e){toast(e.message,true)}
+  try{backupCurrent();const next=fresh();writeState(next);S=next;ui.selected.clear();ui.chat=[];sessionKeys={gemini:"",openai:""};render();toast("Base reiniciada; backup anterior disponível.")}catch(e){toast(e.message,true)}
 }
 
 /* Editor: prévia isolada; não herda o armazenamento nem executa na página principal. */
@@ -1155,11 +1227,11 @@ function previewCode(){
 function init(){
   try{
     const stored=localStorage.getItem(KEY);
-    if(stored)S=validateState(JSON.parse(stored));
-  }catch(e){
-    toast("Não foi possível carregar a base: "+e.message+". Os dados armazenados não foram apagados; use backup/recuperação.",true);
-  }
+    if(stored!==null)adoptStored(stored);
+  }catch(e){toast("O armazenamento deste navegador está indisponível: nada será salvo. "+e.message,true)}
   render();
+  window.addEventListener("storage",e=>{if(e.key===KEY)syncFromOtherTab()});
+  window.addEventListener("beforeunload",e=>{if(unsaved)e.preventDefault()});
 }
 init();
 </script>
