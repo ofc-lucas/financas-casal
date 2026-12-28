@@ -54,7 +54,7 @@ body.blocked aside,body.blocked header{display:none}body.blocked main{margin:0}
 </div>
 <div class="row">
 <button onclick="changeMonth(-1)" aria-label="Mês anterior">‹</button>
-<input id="period" type="month" style="width:145px" onchange="ui.month=this.value;render()">
+<input id="period" type="month" style="width:145px" aria-label="Mês exibido" onchange="setMonth(this.value)">
 <button onclick="changeMonth(1)" aria-label="Próximo mês">›</button>
 <button onclick="toggleDark()" title="Alternar tema">◐</button>
 <button class="primary" onclick="movement()">＋ Movimentação</button>
@@ -86,9 +86,10 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 function cents(value){
   if(typeof value==="number")return Math.round(value*100);
   let s=String(value??"").trim().replace(/[R$\s]/g,"");
-  if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");
-  if(!/^\d+(\.\d{1,2})?$/.test(s))throw Error("Valor inválido. Use, por exemplo, 1.250,50.");
-  const n=Math.round(Number(s)*100);
+  // Ponto separando grupos de três dígitos é milhar: 1.250 = mil duzentos e cinquenta.
+  if(/^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(s))s=s.replace(/\./g,"");
+  if(!/^\d+([.,]\d{1,2})?$/.test(s))throw Error("Valor inválido. Use, por exemplo, 1.250,50.");
+  const n=Math.round(Number(s.replace(",","."))*100);
   if(!Number.isSafeInteger(n))throw Error("Valor fora do limite permitido.");
   return n;
 }
@@ -240,12 +241,23 @@ function closeModal(){if($("#modal").open)$("#modal").close()}
 $("#modal").addEventListener("click",e=>{if(e.target===$("#modal"))closeModal()});
 $("#modal").addEventListener("close",syncFromOtherTab);
 function go(page){ui.page=page;ui.selected.clear();ui.pageNo=1;$("#sidebar").classList.remove("open");render()}
+/* Campo vazio ou inválido volta ao mês anterior. Navegador sem seletor de mês aceita mm/aaaa. */
+function setMonth(text){
+  const m=/^(\d{1,2})\/(\d{4})$/.exec(text.trim()),my=m?`${m[2]}-${m[1].padStart(2,"0")}`:text.trim();
+  if(validMY(my)){ui.month=my;ui.pageNo=1}else toast("Escolha um mês válido.",true);
+  render();
+}
 function changeMonth(n){ui.month=addMonth(ui.month,n);ui.pageNo=1;render()}
 function toggleDark(){S.settings.dark=!S.settings.dark;save()}
 function kpi(label,value,cls=""){return `<div class="card kpi"><strong class="${cls}">${esc(value)}</strong><span>${esc(label)}</span></div>`}
 function cardBox(title,body){return `<section class="card"><h3>${esc(title)}</h3>${body}</section>`}
 function empty(text){return `<div class="empty">${esc(text)}</div>`}
-function badge(status){return `<span class="badge ${status}">${{paid:"✅ Pago",overdue:"⚠️ Vencido",pending:"🕐 A vencer"}[status]}</span>`}
+function badge(status,kind="expense"){
+  const labels={paid:"✅ Pago",overdue:"⚠️ Vencido",pending:"🕐 A vencer",empty:"Sem compras"};
+  if(kind==="income")Object.assign(labels,{paid:"✅ Recebido",pending:"🕐 A receber"});
+  if(kind==="transfer")Object.assign(labels,{paid:"✅ Realizada",pending:"🕐 Agendada"});
+  return `<span class="badge ${status}">${labels[status]}</span>`;
+}
 
 /* Faturas: compra no dia do fechamento vai para a próxima fatura.
    Em meses curtos, o fechamento é o último dia do mês.
@@ -262,9 +274,9 @@ function invoice(cid,my){
   const total=sum(items),payments=S.invoicePayments.filter(p=>p.card===cid&&p.my===my),paid=sum(payments);
   return{card:cid,my,items,total,paid,balance:Math.max(0,total-paid),payments,due:onDay(my,c?.dueDay||1)};
 }
-function invoiceStatus(i){return i.balance===0?"paid":i.due<today()?"overdue":"pending"}
+function invoiceStatus(i){return !i.total?"empty":i.balance===0?"paid":i.due<today()?"overdue":"pending"}
 function status(t){
-  if(t.kind!=="expense")return "paid";
+  if(t.kind!=="expense")return t.date>today()?"pending":"paid";
   if(t.card)return invoiceStatus(invoice(t.card,transactionInvoice(t)));
   if(t.payment)return"paid";
   return(t.due||t.date)<today()?"overdue":"pending";
@@ -354,11 +366,12 @@ function render(){
 function barChart(rows){
   if(!rows.length)return empty("Sem dados para o gráfico.");
   const max=Math.max(1,...rows.flatMap(r=>[r.a||0,r.b||0]));
-  const width=720,height=210,n=rows.length,step=(width-45)/n;
-  return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Gráfico comparativo">
+  // Muitas colunas: o gráfico alarga e rola de lado, em vez de espremer os nomes.
+  const n=rows.length,width=Math.max(720,45+n*66),height=210,step=(width-45)/n;
+  return `<div class="scroll"><svg class="chart" ${width>720?`style="min-width:${width}px"`:""} viewBox="0 0 ${width} ${height}" role="img" aria-label="Gráfico comparativo">
   ${rows.map((r,j)=>{const x=35+j*step,h1=(r.a||0)/max*160,h2=(r.b||0)/max*160;
-    return `<g><title>${esc(r.label)}: ${money(r.a)} / ${money(r.b)}</title><rect x="${x}" y="${175-h1}" width="${step*.30}" height="${h1}" fill="#4f46e5" rx="3"/><rect x="${x+step*.33}" y="${175-h2}" width="${step*.30}" height="${h2}" fill="#10b981" rx="3"/><text x="${x+step*.3}" y="195" fill="currentColor" font-size="10" text-anchor="middle">${esc(r.label)}</text></g>`;
-  }).join("")}</svg>`;
+    return `<g><title>${esc(r.label)}: ${money(r.a)} / ${money(r.b)}</title><rect x="${x}" y="${175-h1}" width="${step*.30}" height="${h1}" fill="#4f46e5" rx="3"/><rect x="${x+step*.33}" y="${175-h2}" width="${step*.30}" height="${h2}" fill="#10b981" rx="3"/><text x="${x+step*.3}" y="195" fill="currentColor" font-size="10" text-anchor="middle">${esc(r.label.length>11?r.label.slice(0,10)+"…":r.label)}</text></g>`;
+  }).join("")}</svg></div>`;
 }
 function viewDashboard(){
   const my=ui.month,expenses=spentIn(my),cash=realCash(my),income=sum(S.transactions.filter(t=>t.kind==="income"&&monthOf(t.date)===my));
@@ -375,7 +388,7 @@ function viewDashboard(){
   ${cardBox("Obrigações do período",obligationTable(obs))}
   </div>
   <div class="grid g2">${cardBox("Gastos e receitas — últimos seis meses",barChart(history)+`<div class="legend">🟪 Gastos 🟩 Receitas</div>`)}
-  ${cardBox("Gastos por categoria e orçamento",barChart(categories.slice(0,10))+`<div class="legend">🟪 Gastos 🟩 Orçamento</div>`)}</div>
+  ${cardBox("Gastos por categoria e orçamento",barChart(categories)+`<div class="legend">🟪 Gastos 🟩 Orçamento</div>`)}</div>
   ${cardBox("Fluxo de caixa por pessoa",`<div class="scroll"><table><thead><tr><th>Pessoa</th><th>Entradas</th><th>Saídas</th><th>Fluxo líquido</th></tr></thead><tbody>${S.people.map(p=>{const ev=cash.filter(e=>e.person===p.id);return `<tr><td>${esc(p.name)}</td><td>${money(sum(ev.filter(e=>e.delta>0),e=>e.delta))}</td><td>${money(-sum(ev.filter(e=>e.delta<0),e=>e.delta))}</td><td>${money(sum(ev,e=>e.delta))}</td></tr>`}).join("")}</tbody></table></div>`)}
   <div class="row no-print"><button onclick="movement('income')">＋ Receita</button><button onclick="movement('expense')">＋ Despesa</button><button onclick="movement('transfer')">⇄ Transferência</button></div>`;
 }
@@ -414,7 +427,7 @@ function viewMovements(){
   ${filterSelect("account","Conta",options(S.accounts,f.account,x=>x.name,"Todas as contas"))}
   ${filterSelect("card","Cartão",options(S.cards,f.card,x=>x.name,"Todos os cartões"))}
   ${filterSelect("cat","Categoria",options(S.categories,f.cat,x=>x.name,"Todas as categorias"))}
-  ${filterSelect("status","Status",simpleOptions([["","Todos os status"],["paid","Pago"],["pending","A vencer"],["overdue","Vencido"]],f.status))}
+  ${filterSelect("status","Status",simpleOptions([["","Todos os status"],["paid","Pago / recebido"],["pending","A vencer / a receber"],["overdue","Vencido"]],f.status))}
   <button onclick="resetFilters()">Limpar filtros</button>
   </div>
   <div class="row no-print" style="margin-bottom:14px"><button onclick="exportCSV(true)">CSV filtrado</button><button onclick="exportCSV(false)">CSV completo</button><button onclick="bulkPay()">Pagar selecionados</button><button class="danger" onclick="bulkDelete()">Excluir selecionados</button></div>
@@ -459,7 +472,7 @@ function transactionResults(){
   ${t.card?`<br><small class="muted">Fatura ${monthBR(transactionInvoice(t))}</small>`:""}
   ${t.payment?`<br><small class="good">Pago: ${dateBR(t.payment.date)} · ${esc(an(t.payment.account))}</small>`:""}</td>
   <td>${t.cat?esc(catn(t.cat)):"—"}</td><td class="wrap">${esc(t.description||"—")}</td>
-  <td>${t.group?`${t.installN}/${t.installTotal}`:"—"}</td><td>${money(t.amount)}</td><td>${badge(status(t))}</td>
+  <td>${t.group?`${t.installN}/${t.installTotal}`:"—"}</td><td>${money(t.amount)}</td><td>${badge(status(t),t.kind)}</td>
   <td><div class="actions">${t.kind==="expense"&&!t.card?(t.payment?`<button onclick="undoExpense('${t.id}')">↩</button>`:`<button onclick="payExpense('${t.id}')">Pagar</button>`):t.card?`<button onclick="ui.card='${t.card}';ui.month='${transactionInvoice(t)}';go('cards')">Fatura</button>`:""}
   <button onclick="editMovement('${t.id}')">Editar</button><button class="danger" onclick="deleteMovement('${t.id}')">Excluir</button></div></td>
   </tr>`).join("")||`<tr><td colspan="11">${empty("Nenhum resultado. Os filtros continuam disponíveis.")}</td></tr>`}</tbody></table></div>
@@ -734,11 +747,11 @@ function undoInvoicePayment(pid){
 
 /* Contas recorrentes: ocorrência vinculada à transação exata. */
 function viewBills(){
-  const my=ui.month,active=billsFor(my);
+  const my=ui.month,active=S.bills.filter(b=>activeBill(b,my)||billTx(b.id,my));
   return `<div class="row between no-print" style="margin-bottom:14px"><span>Competência: ${esc(labelMY(my))}</span><button class="primary" onclick="editBill()">＋ Conta recorrente</button></div>
   ${cardBox("Contas do período",`<div class="scroll"><table><thead><tr><th>Conta</th><th>Previsto</th><th>Vence</th><th>Situação</th><th>Ações</th></tr></thead><tbody>${active.map(b=>{
     const t=billTx(b.id,my),st=billOccurrenceStatus(b,my);
-    return `<tr><td>${esc(b.name)}</td><td>${money(b.amount)}</td><td>${dateBR(onDay(my,b.dueDay))}</td><td>${badge(st)}${t?.card?`<br>Fatura ${monthBR(transactionInvoice(t))}`:""}${t?`<br><small>Real: ${money(t.amount)}</small>`:""}</td><td><div class="actions">${t?`${t.card?`<button onclick="payInvoice('${t.card}','${transactionInvoice(t)}')">Fatura</button>`:!t.payment?`<button onclick="payExpense('${t.id}')">Pagar</button>`:""}<button onclick="undoBill('${b.id}','${my}')">Desfazer ocorrência</button>`:`<button onclick="payBill('${b.id}','${my}')">Registrar</button>`}<button onclick="editBill('${b.id}')">Editar conta</button></div></td></tr>`;
+    return `<tr><td>${esc(b.name)}${b.active?"":`<br><small class="muted">Pausada</small>`}</td><td>${money(b.amount)}</td><td>${dateBR(onDay(my,b.dueDay))}</td><td>${badge(st)}${t?.card?`<br>Fatura ${monthBR(transactionInvoice(t))}`:""}${t?`<br><small>Real: ${money(t.amount)}</small>`:""}</td><td><div class="actions">${t?`${t.card?`<button onclick="payInvoice('${t.card}','${transactionInvoice(t)}')">Fatura</button>`:!t.payment?`<button onclick="payExpense('${t.id}')">Pagar</button>`:""}<button onclick="undoBill('${b.id}','${my}')">Desfazer ocorrência</button>`:`<button onclick="payBill('${b.id}','${my}')">Registrar</button>`}<button onclick="editBill('${b.id}')">Editar conta</button></div></td></tr>`;
   }).join("")||`<tr><td colspan="5">Nenhuma conta ativa neste período.</td></tr>`}</tbody></table></div>`)}
   ${cardBox("Todas as contas cadastradas",`<div class="scroll"><table><thead><tr><th>Nome</th><th>Valor</th><th>Recorrência</th><th>Início / término</th><th>Ativa</th><th></th></tr></thead><tbody>${S.bills.map(b=>`<tr><td>${esc(b.name)}</td><td>${money(b.amount)}</td><td>${{monthly:"Mensal",quarterly:"Trimestral",annual:"Anual",once:"Uma vez"}[b.recurrence]}</td><td>${monthBR(b.start)} → ${b.end?monthBR(b.end):"Sem fim"}${b.count?` · ${b.count} ocorrências`:""}</td><td>${b.active?"Sim":"Não"}</td><td><div class="actions"><button onclick="editBill('${b.id}')">Editar</button><button onclick="toggleBill('${b.id}')">${b.active?"Pausar":"Ativar"}</button><button class="danger" onclick="deleteBill('${b.id}')">Excluir</button></div></td></tr>`).join("")}</tbody></table></div>`)} `;
 }
@@ -813,7 +826,7 @@ function viewBudget(){
     const used=sum(expenses.filter(t=>t.cat===c.id)),pct=c.budget?used/c.budget*100:null,color=pct>100?"var(--bad)":pct>80?"var(--warn)":"var(--good)";
     return `<div style="padding:12px 0;border-bottom:1px solid var(--border)"><div class="row between"><strong>${esc(c.name)}</strong><span>${money(used)} / ${money(c.budget)} <button class="no-print" onclick="editCategory('${c.id}')">Editar</button></span></div><div class="progress"><div style="width:${pct===null?(used?100:0):Math.min(100,pct)}%;background:${pct===null&&used?"var(--warn)":color}"></div></div><div class="row between small"><span class="${pct>100?"bad":""}">${pct===null?(used?"⚠️ Gasto sem orçamento":"Sem orçamento"):percent(pct)+" utilizado"}</span><span>${used>c.budget?"Excedido em "+money(used-c.budget):money(c.budget-used)+" restante"}</span></div></div>`;
   }).join(""))}
-  ${cardBox("Comparativo",barChart(S.categories.map(c=>({label:c.name.slice(0,9),a:sum(expenses.filter(t=>t.cat===c.id)),b:c.budget})))+`<div class="legend">🟪 Gasto 🟩 Orçamento</div>`)}`;
+  ${cardBox("Comparativo",barChart(S.categories.map(c=>({label:c.name,a:sum(expenses.filter(t=>t.cat===c.id)),b:c.budget})))+`<div class="legend">🟪 Gasto 🟩 Orçamento</div>`)}`;
 }
 function projectCost(p,my){
   if(!p.enabled||["cancelled","completed"].includes(p.status)||my<monthOf(p.start))return 0;
