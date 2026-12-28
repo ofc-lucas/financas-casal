@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#4f46e5">
 <title>Finanças Pro 5</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--text)}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--text)}
 :root{--bg:#f1f5f9;--card:#fff;--text:#172033;--muted:#64748b;--border:#dbe3ef;--primary:#4f46e5;--good:#059669;--bad:#dc2626;--warn:#b45309}
 body.dark{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#a5b4c8;--border:#334155}
 button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--border);border-radius:8px;padding:8px 12px;background:var(--card);color:var(--text)}
@@ -442,6 +442,8 @@ function transactionResults(){
 function movement(kind="",editId="",scope="single"){
   const old=S.transactions.find(t=>t.id===editId);
   const t=old||{kind:kind||"expense",date:today(),due:today(),amount:0,person:S.people[0]?.id,account:S.accounts[0]?.id,cat:S.categories[0]?.id};
+  // Mantém na lista um meio antigo que já não esteja cadastrado.
+  const method=t.payment?t.payment.method||"":S.methods.includes("Pix")?"Pix":S.methods[0],methods=S.methods.includes(method)?S.methods:[method,...S.methods];
   modal(old?"Editar movimentação":"Nova movimentação",`
   <div class="formgrid">
   ${selectField("kind","Tipo",simpleOptions([["expense","Despesa"],["income","Receita"],["transfer","Transferência"]],t.kind),'onchange="movementFields()"')}
@@ -456,14 +458,17 @@ function movement(kind="",editId="",scope="single"){
     ${selectField("account","Conta financeira",options(S.accounts,t.account||t.payment?.account))}
     ${selectField("card","Cartão",options(S.cards,t.card,x=>x.name,"Selecione"))}
     ${field("due","Vencimento — despesas sem cartão",t.due||t.date,"date")}
-    ${selectField("method","Meio de pagamento",simpleOptions(S.methods.map(m=>[m,m]),t.payment?.method||"Pix"))}
     </div>
-    <label><input name="paid" type="checkbox" ${old?old.payment?"checked":"":t.kind==="expense"?"checked":""}> Despesa sem cartão já paga na data informada</label>
-    <p class="muted small">Cartão: a saída de dinheiro ocorrerá ao pagar a fatura. Alterações comuns preservam o pagamento existente.</p>
+    <div id="paidBox"><label><input name="paid" type="checkbox" onchange="movementFields()" ${!old||old.payment?"checked":""}> ${old?"Já paga":"Já paga na data informada — em compra parcelada, só a primeira parcela"}</label></div>
+    <div id="paymentFields" class="formgrid">
+    ${selectField("method","Meio de pagamento",simpleOptions(methods.map(m=>[m,m]),method))}
+    ${old?field("payDate","Data do pagamento",t.payment?.date||today(),"date")+selectField("payAccount","Conta que pagou",options(S.accounts,t.payment?.account||t.account))+selectField("payPerson","Quem pagou",options(S.people,t.payment?.person||t.person)):""}
+    </div>
+    <p id="cardHint" class="muted small">Cartão: a saída de dinheiro ocorrerá ao pagar a fatura.</p>
     ${!old?`<div class="formgrid">
     ${field("count","Número de parcelas",1,"number",'min="1" max="120"')}
     ${field("first","Primeira parcela — mês opcional","", "month")}
-    </div><div class="note">Com várias parcelas, o valor informado é o total da compra. Centavos serão distribuídos sem divergência. Sem mês explícito, usa-se o ciclo do cartão ou o mês da data.</div>`:t.group?`<div class="note">Edição: ${esc({single:"somente esta parcela",future:"esta e próximas",all:"todo o parcelamento"}[scope])}. Pagamentos existentes serão preservados. A diferença de data será aplicada aos itens selecionados.</div>`:""}
+    </div><div class="note">Com várias parcelas, o valor informado é o total da compra. Centavos serão distribuídos sem divergência. Sem mês explícito, usa-se o ciclo do cartão ou o mês da data.</div>`:t.group?`<div class="note">Edição: ${esc({single:"somente esta parcela",future:"esta e próximas",all:"todo o parcelamento"}[scope])}. Só o que você mudar será levado às outras parcelas. O pagamento informado vale apenas para esta.</div>`:""}
   </div>
   <div id="incomeFields" class="full">${selectField("incomeAccount","Receber em",options(S.accounts,t.account))}</div>
   <div id="transferFields" class="full"><div class="formgrid">
@@ -477,7 +482,8 @@ function movement(kind="",editId="",scope="single"){
 function movementFields(){
   const kind=$("#kind").value,credit=$("#mode").value==="credit";
   $("#expenseFields").hidden=kind!=="expense";$("#incomeFields").hidden=kind!=="income";$("#transferFields").hidden=kind!=="transfer";
-  $("#card").parentElement.hidden=!credit;$("#account").parentElement.hidden=credit;
+  $("#card").parentElement.hidden=!credit;$("#account").parentElement.hidden=credit;$("#due").parentElement.hidden=credit;
+  $("#paidBox").hidden=credit;$("#cardHint").hidden=!credit;$("#paymentFields").hidden=credit||!$("[name=paid]").checked;
 }
 function editMovement(tid){
   const t=S.transactions.find(x=>x.id===tid);if(!t)return;
@@ -489,7 +495,7 @@ function saveMovement(f,old,scope){
   const kind=old?.kind||f.kind,amount=positiveAmount(f);
   if(!validDate(f.date))throw Error("Data inválida.");
   if(!person(f.person))throw Error("Selecione uma pessoa.");
-  let base={kind,amount,date:f.date,person:f.person,description:(f.description||"").trim()};
+  const base={kind,amount,date:f.date,person:f.person,description:(f.description||"").trim()};
   if(kind==="income"){if(!account(f.incomeAccount))throw Error("Selecione a conta de recebimento.");base.account=f.incomeAccount}
   if(kind==="transfer"){
     if(!account(f.from)||!account(f.to)||f.from===f.to)throw Error("Selecione duas contas diferentes.");
@@ -501,60 +507,108 @@ function saveMovement(f,old,scope){
     if(!category(f.cat))throw Error("Selecione uma categoria.");
     base.cat=f.cat;
     if(f.mode==="credit"){
-      const c=card(f.card);if(!c)throw Error("Selecione um cartão.");
-      if(old?.payment)throw Error("Desfaça o pagamento antes de converter esta despesa para cartão.");
-      base.card=f.card;base.invoiceMY=invoiceMonth(f.date,c);
+      if(!card(f.card))throw Error("Selecione um cartão.");
+      base.card=f.card;
     }else{
       if(!account(f.account))throw Error("Selecione uma conta.");
       if(!validDate(f.due))throw Error("Informe um vencimento válido.");
       base.account=f.account;base.due=f.due;
-      if(old?.card&&invoice(old.card,transactionInvoice(old)).paid>0)throw Error("Há pagamento nessa fatura. Desfaça-o antes de converter a compra.");
-      if(!old&&f.paid)base.payment={id:id(),date:f.date,account:f.account,person:f.person,method:f.method,note:""};
     }
   }
-  if(old){
-    const targets=old.group&&scope!=="single"?S.transactions.filter(t=>t.group===old.group&&(scope==="all"||t.installN>=old.installN)):[old];
-    const shift=Math.round((new Date(base.date+"T12:00:00")-new Date(old.date+"T12:00:00"))/86400000);
-    const oldInvoices=new Set(targets.filter(t=>t.card).map(t=>invoiceKey(t.card,transactionInvoice(t))));
-    for(const key of oldInvoices){
-      const[cid,my]=key.split("|"),inv=invoice(cid,my);
-      const removed=sum(targets.filter(t=>t.card===cid&&transactionInvoice(t)===my));
-      const added=sum(targets.filter(t=>base.card===cid&&invoiceMonth(shiftDate(t.date,shift),card(cid))===my),()=>base.amount);
-      if(inv.paid>inv.total-removed+added)throw Error("A alteração deixaria uma fatura com pagamento superior ao total. Desfaça ou ajuste seus pagamentos primeiro.");
-    }
-    targets.forEach(t=>{
-      const date=shiftDate(t.date,shift);
-      const next={...t,...base,date};
-      delete next.card;delete next.account;delete next.from;delete next.to;delete next.invoiceMY;delete next.due;
-      if(kind==="expense"){
-        if(base.card){next.card=base.card;next.invoiceMY=base.card===t.card&&date===t.date?t.invoiceMY||transactionInvoice(t):invoiceMonth(date,card(base.card));delete next.payment}
-        else{next.account=base.account;next.due=shiftDate(base.due,Math.round((new Date(date+"T12:00:00")-new Date(base.date+"T12:00:00"))/86400000));if(!t.payment&&f.paid)next.payment={id:id(),date:date,account:base.account,person:base.person,method:f.method,note:""}}
-      }else if(kind==="income")next.account=base.account;
-      else{next.from=base.from;next.to=base.to}
-      Object.assign(t,next);
-      ["card","account","from","to","invoiceMY","due","payment"].forEach(k=>{if(!(k in next))delete t[k]});
-    });
-    commit("Movimentação atualizada; vínculos e pagamentos preservados.");return;
-  }
-  const count=kind==="expense"?Number(f.count||1):1;
+  if(old)updateMovement(f,base,old,scope);else createMovement(f,base);
+}
+function createMovement(f,base){
+  const count=base.kind==="expense"?Number(f.count||1):1,amount=base.amount;
   if(!Number.isInteger(count)||count<1||count>120)throw Error("Número de parcelas inválido.");
   if(f.first&&!validMY(f.first))throw Error("Mês inicial inválido.");
   const group=count>1?id():null,q=Math.floor(amount/count),rem=amount%count;
   if(q===0)throw Error("O valor total é insuficiente para a quantidade de parcelas.");
-  const first=f.first||monthOf(f.date),defaultInvoice=base.card?invoiceMonth(f.date,card(base.card)):first;
+  const first=f.first||monthOf(f.date),invoiceMY=base.card?invoiceMonth(f.date,card(base.card)):"";
+  // O vencimento da primeira parcela nunca fica antes do mês inicial escolhido.
+  const firstDue=base.due&&f.first&&monthOf(base.due)<f.first?f.first:monthOf(base.due);
   for(let j=0;j<count;j++){
     const t={...clone(base),id:id(),createdAt:new Date().toISOString(),amount:q+(j<rem?1:0)};
+    if(base.card)t.invoiceMY=invoiceMY;
     if(count>1){
       t.group=group;t.installN=j+1;t.installTotal=count;t.purchaseDate=f.date;
       t.date=onDay(addMonth(first,j),+f.date.slice(8));
-      if(base.card)t.invoiceMY=addMonth(f.first||defaultInvoice,j);
-      else{t.due=onDay(addMonth(monthOf(base.due),j),+base.due.slice(8));if(t.payment){t.payment.id=id();t.payment.date=t.date}}
+      if(base.card)t.invoiceMY=addMonth(f.first||invoiceMY,j);
+      else t.due=onDay(addMonth(firstDue,j),+base.due.slice(8));
     }
+    // Só a primeira parcela pode nascer paga; as próximas ficam a vencer.
+    if(base.kind==="expense"&&!base.card&&f.paid&&j===0)t.payment={id:id(),date:t.date,account:f.account,person:f.person,method:f.method,note:""};
     S.transactions.push(t);
   }
   commit(count>1?`${count} parcelas criadas; soma exata de ${money(amount)}.`:"Movimentação registrada.");
 }
-function shiftDate(date,n){const d=new Date(date+"T12:00:00");d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+/* Repete em "date" a mudança de "from" para "to": anda os mesmos meses e usa o novo dia.
+   anchor é o dia original do parcelamento: 31 vira 28 em fevereiro, mas volta a 31 em março. */
+function moveLike(date,from,to,anchor){
+  if(from===to)return date;
+  const day=onDay(monthOf(to),anchor)===to?anchor:+to.slice(8);
+  return onDay(addMonth(monthOf(date),monthDiff(monthOf(from),monthOf(to))),day);
+}
+function originalDay(date,groupDates){
+  return Math.max(+date.slice(8),...groupDates.map(d=>+d.slice(8)).filter(day=>onDay(monthOf(date),day)===date));
+}
+/* Edição: somente o que mudou no formulário é levado às outras parcelas.
+   O pagamento informado vale apenas para a parcela aberta. */
+function updateMovement(f,base,old,scope){
+  const members=old.group?S.transactions.filter(t=>t.group===old.group):[old];
+  const targets=scope==="single"?[old]:members.filter(t=>t===old||scope==="all"||t.installN>=old.installN);
+  const next=base.kind==="expense"?targets.map(t=>updatedExpense(t,f,base,old,members)):[{...old,...base}];
+  if(base.kind==="expense"){
+    if(base.card&&targets.some(t=>t.payment&&!t.card))throw Error("Há parcela ou despesa já paga nesta alteração. Desfaça o pagamento antes de converter para cartão.");
+    checkInvoicePayments(targets,next);
+    const paidOthers=targets.filter((t,j)=>t!==old&&t.payment&&t.amount!==next[j].amount).length;
+    if(paidOthers&&!confirm(`${paidOthers} outra(s) parcela(s) já paga(s) também mudarão de valor, alterando o saldo das contas. Continuar?`))return;
+  }
+  const byId=new Map(next.map(t=>[t.id,t]));
+  S.transactions=S.transactions.map(t=>byId.get(t.id)||t);
+  commit(old.payment&&!byId.get(old.id).payment?"Movimentação atualizada; pagamento removido.":"Movimentação atualizada.");
+}
+function updatedExpense(t,f,base,old,members){
+  const n={...t},isOld=t===old,distance=(t.installN||1)-(old.installN||1);
+  ["amount","person","cat"].forEach(k=>{if(base[k]!==old[k])n[k]=base[k]});
+  if(base.description!==(old.description||""))n.description=base.description;
+  n.date=moveLike(t.date,old.date,base.date,originalDay(old.date,members.map(x=>x.date)));
+  if(base.card){
+    if(base.card!==old.card){
+      // Mudou a forma de pagamento: as parcelas ocupam faturas seguidas a partir da parcela aberta.
+      n.card=base.card;n.invoiceMY=addMonth(invoiceMonth(base.date,card(base.card)),distance);
+      delete n.account;delete n.due;
+    }else if(t.card&&base.date!==old.date){
+      const from=transactionInvoice(old),to=invoiceMonth(base.date,card(base.card));
+      // Se a nova data continua no mesmo ciclo, respeita a fatura já atribuída.
+      if(to!==invoiceMonth(old.date,card(old.card)))n.invoiceMY=addMonth(transactionInvoice(t),monthDiff(from,to));
+    }
+    return n;
+  }
+  if(old.card){
+    delete n.card;delete n.invoiceMY;
+    n.account=base.account;n.due=onDay(addMonth(monthOf(base.due),distance),+base.due.slice(8));
+  }else if(!t.card){
+    const oldDue=old.due||old.date;
+    if(isOld||base.account!==old.account)n.account=base.account;
+    n.due=moveLike(t.due||t.date,oldDue,base.due,originalDay(oldDue,members.filter(x=>!x.card).map(x=>x.due||x.date)));
+  }else if(base.date!==old.date)n.invoiceMY=invoiceMonth(n.date,card(t.card));
+  if(isOld){
+    if(!f.paid)delete n.payment;
+    else{
+      if(!validDate(f.payDate)||!account(f.payAccount)||!person(f.payPerson))throw Error("Preencha data, conta e pessoa do pagamento.");
+      n.payment={note:"",...t.payment,id:t.payment?.id||id(),date:f.payDate,account:f.payAccount,person:f.payPerson,method:f.method};
+    }
+  }
+  return n;
+}
+/* Impede que uma fatura fique com pagamento maior que o total depois da edição. */
+function checkInvoicePayments(before,after){
+  const totalIn=(rows,cid,my)=>sum(rows.filter(t=>t.card===cid&&transactionInvoice(t)===my));
+  before.filter(t=>t.card).forEach(t=>{
+    const my=transactionInvoice(t),inv=invoice(t.card,my);
+    if(inv.paid>inv.total-totalIn(before,t.card,my)+totalIn(after,t.card,my))throw Error(`A alteração deixaria a fatura ${cn(t.card)} de ${my} com pagamento maior que o total. Desfaça ou ajuste o pagamento da fatura primeiro.`);
+  });
+}
 function safeDeleteTransactions(targets){
   for(const c of S.cards){
     const months=[...new Set(targets.filter(t=>t.card===c.id).map(transactionInvoice))];
