@@ -245,11 +245,12 @@ function cardBox(title,body){return `<section class="card"><h3>${esc(title)}</h3
 function empty(text){return `<div class="empty">${esc(text)}</div>`}
 function badge(status){return `<span class="badge ${status}">${{paid:"✅ Pago",overdue:"⚠️ Vencido",pending:"🕐 A vencer"}[status]}</span>`}
 
-/* Faturas: compra no dia de fechamento pertence ao ciclo que fecha naquele dia.
+/* Faturas: compra no dia do fechamento vai para a próxima fatura.
+   Em meses curtos, o fechamento é o último dia do mês.
    Se vencimento for depois do fechamento, ocorre no mesmo mês; caso contrário, no seguinte.
 */
 function invoiceMonth(date,c){
-  const my=monthOf(date),day=+date.slice(8,10),cycle=day<=c.closeDay?my:addMonth(my,1);
+  const my=monthOf(date),day=+date.slice(8,10),cycle=day<+onDay(my,c.closeDay).slice(8)?my:addMonth(my,1);
   return c.dueDay>c.closeDay?cycle:addMonth(cycle,1);
 }
 function transactionInvoice(t){return t.invoiceMY||invoiceMonth(t.date,card(t.card))}
@@ -617,7 +618,7 @@ function bulkPay(){
 function viewCards(){
   const my=ui.month,selected=ui.card?S.cards.filter(c=>c.id===ui.card):S.cards;
   return `<div class="row no-print" style="margin-bottom:14px"><select style="width:240px" onchange="ui.card=this.value;render()">${options(S.cards,ui.card,x=>x.name,"Todos os cartões")}</select><button onclick="editCard()">＋ Cartão</button></div>
-  <div class="note">A fatura usa o fechamento e vencimento cadastrados. O limite comprometido inclui parcelas futuras não liquidadas. No dia do fechamento, a compra entra no ciclo que fecha naquele dia.</div>
+  <div class="note">A fatura usa o fechamento e vencimento cadastrados. O limite comprometido inclui parcelas futuras não liquidadas. Compras feitas no dia do fechamento entram na próxima fatura.</div>
   <div class="grid g3">${selected.map(c=>{
     const i=invoice(c.id,my),available=availableCard(c.id);
     return cardBox(c.name,`<div class="row between"><span>Fatura ${my}</span>${badge(invoiceStatus(i))}</div>
