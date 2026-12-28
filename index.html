@@ -819,7 +819,7 @@ function projectCost(p,my){
   return n===0?p.amount:0;
 }
 function annualProjection(year){
-  const anchor=ui.month,history=[1,2,3].map(n=>addMonth(anchor,-n));
+  const anchor=monthOf(today()),history=[1,2,3].map(n=>addMonth(anchor,-n));
   const variable=history.map(my=>sum(spentIn(my).filter(t=>!t.billId&&!t.group)));
   const average=Math.round(sum(variable,x=>x)/3);
   const incomeAverage=Math.round(sum(history,my=>sum(S.transactions.filter(t=>t.kind==="income"&&monthOf(t.date)===my)))/3);
@@ -834,15 +834,15 @@ function annualProjection(year){
     const projected=past?actual:knownFixed+estimatedVariable+recurring+projects;
     const knownIncome=sum(S.transactions.filter(t=>t.kind==="income"&&monthOf(t.date)===my));
     const income=past?knownIncome:Math.max(knownIncome,incomeAverage);
-    return{my,actual,knownFixed,recurring,projects,estimatedVariable,projected,income,budget,balance:income-projected};
+    return{my,past,actual,knownFixed,recurring,projects,estimatedVariable,projected,income,budget,balance:income-projected};
   });
 }
 function viewProjection(){
   const year=+ui.month.slice(0,4),rows=annualProjection(year);
-  return `<div class="note">Projeção de ${year}, ancorada em ${ui.month}. Despesas variáveis e receitas usam a média dos três meses anteriores, incluindo meses sem registros. Projetos são estimativas adicionais: não os inclua se já estiverem integralmente lançados.</div>
+  return `<div class="note">Projeção de ${year}. Meses anteriores ao atual usam os valores registrados; do mês atual em diante são estimativas. Despesas variáveis e receitas usam a média dos três meses anteriores, incluindo meses sem registros. Projetos são estimativas adicionais: não os inclua se já estiverem integralmente lançados.</div>
   <div class="grid g4">${kpi("Gastos registrados no ano",money(sum(rows,r=>r.actual)))}${kpi("Gastos projetados",money(sum(rows,r=>r.projected)))}${kpi("Receitas projetadas",money(sum(rows,r=>r.income)))}${kpi("Saldo projetado",money(sum(rows,r=>r.balance)))}</div>
   ${cardBox("Projeção anual",barChart(rows.map(r=>({label:r.my.slice(5),a:r.projected,b:r.income})))+`<div class="legend">🟪 Gastos projetados 🟩 Receitas projetadas</div>`)}
-  ${cardBox("Detalhamento — mesma fonte do gráfico",`<div class="scroll"><table><thead><tr><th>Mês</th><th>Registrado</th><th>Fixos / parcelas</th><th>Recorrentes adicionais</th><th>Variáveis estimadas</th><th>Projetos adicionais</th><th>Projetado</th><th>Receitas</th><th>Saldo</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.my}</td><td>${money(r.actual)}</td><td>${money(r.knownFixed)}</td><td>${r.my<ui.month?"—":money(r.recurring)}</td><td>${money(r.estimatedVariable)}</td><td>${r.my<ui.month?"—":money(r.projects)}</td><td>${money(r.projected)}</td><td>${money(r.income)}</td><td class="${r.balance<0?"bad":"good"}">${money(r.balance)}</td></tr>`).join("")}</tbody></table></div>`)}`;
+  ${cardBox("Detalhamento — mesma fonte do gráfico",`<div class="scroll"><table><thead><tr><th>Mês</th><th>Registrado</th><th>Fixos / parcelas</th><th>Recorrentes adicionais</th><th>Variáveis estimadas</th><th>Projetos adicionais</th><th>Projetado</th><th>Receitas</th><th>Saldo</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.my}</td><td>${money(r.actual)}</td><td>${money(r.knownFixed)}</td><td>${r.past?"—":money(r.recurring)}</td><td>${money(r.estimatedVariable)}</td><td>${r.past?"—":money(r.projects)}</td><td>${money(r.projected)}</td><td>${money(r.income)}</td><td class="${r.balance<0?"bad":"good"}">${money(r.balance)}</td></tr>`).join("")}</tbody></table></div>`)}`;
 }
 
 /* Calendário com datas reais de vencimento e caixa. */
