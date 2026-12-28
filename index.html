@@ -402,10 +402,14 @@ function bindMovementFilters(){
 }
 function resetFilters(){ui.filters={q:"",month:"current",kind:"",person:"",account:"",card:"",cat:"",status:""};ui.selected.clear();ui.pageNo=1;render()}
 function sortBy(col){ui.dir=ui.sort===col?-ui.dir:col==="amount"?-1:1;ui.sort=col;$("#transactionResults").innerHTML=transactionResults()}
-function toggleSelection(tid,checked){checked?ui.selected.add(tid):ui.selected.delete(tid)}
+function toggleSelection(tid,checked){checked?ui.selected.add(tid):ui.selected.delete(tid);const n=$("#selectedCount");if(n)n.textContent=ui.selected.size}
+/* Ações em lote só alcançam o que está no resultado atual dos filtros (todas as páginas). */
+function selectedTransactions(){return filteredTransactions().filter(t=>ui.selected.has(t.id))}
 function selectPage(checked){const a=filteredTransactions().slice((ui.pageNo-1)*ui.pageSize,ui.pageNo*ui.pageSize);a.forEach(t=>toggleSelection(t.id,checked));$("#transactionResults").innerHTML=transactionResults()}
 function transactionResults(){
-  const rows=filteredTransactions(),pagesN=Math.max(1,Math.ceil(rows.length/ui.pageSize));
+  const rows=filteredTransactions(),visible=new Set(rows.map(t=>t.id));
+  ui.selected.forEach(tid=>{if(!visible.has(tid))ui.selected.delete(tid)});
+  const pagesN=Math.max(1,Math.ceil(rows.length/ui.pageSize));
   ui.pageNo=Math.min(ui.pageNo,pagesN);
   const display=rows.slice((ui.pageNo-1)*ui.pageSize,ui.pageNo*ui.pageSize);
   const expenses=rows.filter(t=>t.kind==="expense");
@@ -430,7 +434,7 @@ function transactionResults(){
   <td><div class="actions">${t.kind==="expense"&&!t.card?(t.payment?`<button onclick="undoExpense('${t.id}')">↩</button>`:`<button onclick="payExpense('${t.id}')">Pagar</button>`):t.card?`<button onclick="ui.card='${t.card}';ui.month='${transactionInvoice(t)}';go('cards')">Fatura</button>`:""}
   <button onclick="editMovement('${t.id}')">Editar</button><button class="danger" onclick="deleteMovement('${t.id}')">Excluir</button></div></td>
   </tr>`).join("")||`<tr><td colspan="11">${empty("Nenhum resultado. Os filtros continuam disponíveis.")}</td></tr>`}</tbody></table></div>
-  <div class="row between no-print" style="margin-top:12px"><span>${rows.length} resultados · ${ui.selected.size} selecionados</span><div class="row"><button ${ui.pageNo<=1?"disabled":""} onclick="ui.pageNo--;$('#transactionResults').innerHTML=transactionResults()">Anterior</button><span>${ui.pageNo} / ${pagesN}</span><button ${ui.pageNo>=pagesN?"disabled":""} onclick="ui.pageNo++;$('#transactionResults').innerHTML=transactionResults()">Próxima</button></div></div></section>`;
+  <div class="row between no-print" style="margin-top:12px"><span>${rows.length} resultados · <span id="selectedCount">${ui.selected.size}</span> selecionados</span><div class="row"><button ${ui.pageNo<=1?"disabled":""} onclick="ui.pageNo--;$('#transactionResults').innerHTML=transactionResults()">Anterior</button><span>${ui.pageNo} / ${pagesN}</span><button ${ui.pageNo>=pagesN?"disabled":""} onclick="ui.pageNo++;$('#transactionResults').innerHTML=transactionResults()">Próxima</button></div></div></section>`;
 }
 
 /* Cadastro e edição de movimentações. */
@@ -574,8 +578,8 @@ function deleteMovement(tid){
   }
 }
 function bulkDelete(){
-  const targets=S.transactions.filter(t=>ui.selected.has(t.id));if(!targets.length){toast("Selecione movimentações.");return}
-  if(!confirm(`Excluir ${targets.length} movimentações e seus efeitos no caixa?`))return;
+  const targets=selectedTransactions();if(!targets.length){toast("Selecione movimentações.");return}
+  if(!confirm(`Excluir ${targets.length} movimentações, somando ${money(sum(targets))}, e seus efeitos no caixa?`))return;
   try{safeDeleteTransactions(targets);save("Movimentações excluídas.")}catch(e){toast(e.message,true)}
 }
 function paymentForm(amount,callback,title="Registrar pagamento",allowAmount=false){
@@ -600,7 +604,7 @@ function undoExpense(tid){
   if(confirm("Desfazer pagamento? A despesa permanecerá cadastrada.")){delete t.payment;save("Pagamento desfeito.")}
 }
 function bulkPay(){
-  const targets=S.transactions.filter(t=>ui.selected.has(t.id));
+  const targets=selectedTransactions();
   if(!targets.length){toast("Selecione despesas.");return}
   if(targets.some(t=>t.kind!=="expense"||t.card||t.payment)){toast("Selecione apenas despesas pendentes sem cartão. Cartões são pagos por fatura.",true);return}
   paymentForm(sum(targets),f=>{
