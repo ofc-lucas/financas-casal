@@ -11,6 +11,8 @@ function abrirApp(respostaConfirm=true){
     window:{addEventListener(){}},
     document:{documentElement:{outerHTML:""},body:el(),createElement:el,querySelector:s=>els[s]??=el(),querySelectorAll:()=>[]}});
   const run=code=>vm.runInContext(code,ctx);
+  // Data fixa: 28/12/2026, para o resultado não depender do dia em que o teste roda.
+  run(`globalThis.Date=class extends Date{constructor(...a){a.length?super(...a):super(2026,11,28,12)}}`);
   run(script);
   run(`S.accounts.push({id:"a2",name:"Conta 2",person:"p2",opening:0});
   S.cards.push({id:"c1",name:"Cartão",person:"p1",closeDay:15,dueDay:25,limit:500000},{id:"c2",name:"Outro",person:"p1",closeDay:31,dueDay:10,limit:500000});
