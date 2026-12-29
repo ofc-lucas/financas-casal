@@ -46,6 +46,9 @@ Página inicial e dinheiro guardado
 - Rendimento muda o valor do investimento, mas não é receita. Há um registro por investimento e mês.
 - A cotação é digitada: o app não busca na internet.
 
+Vales e benefícios
+- Controle à parte: não entram no saldo, nos gastos, no orçamento nem no total da página inicial.
+
 Compras de outras pessoas
 - Não contam como gasto do casal. O que a pessoa devolve é recebimento, não receita.
 
@@ -64,6 +67,10 @@ Importação de planilhas
 
 HISTÓRICO
 ---------
+29/12/2026 - Vales e benefícios
+- Tela nova para VR, VA e outros: saldo por cartão, depósitos, gastos, quem usou e extrato do mês.
+- Envio ao branch "melhorias" passou a ser feito a cada mudança, sem perguntar.
+
 29/12/2026 - Página inicial e investimentos
 - Tela nova com o total do casal, o dinheiro por pessoa e por lugar. Saldo e previsão saíram do Dashboard.
 - Painel de investimentos: rendimento ou perda por mês, resultado acumulado, gráfico e tabela.

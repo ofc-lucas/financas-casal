@@ -36,6 +36,8 @@ function fresh() {
     incomes: [],
     plans: [],
     yields: [],
+    vouchers: [],
+    voucherMoves: [],
     goals: [],
     assets: [],
     projects: [],
@@ -102,6 +104,8 @@ function validateState(raw) {
     "incomes",
     "plans",
     "yields",
+    "vouchers",
+    "voucherMoves",
   ];
   // Bases gravadas antes da divisão de compras e da importação de planilhas não têm estas listas.
   out.debtors ??= [];
@@ -110,6 +114,8 @@ function validateState(raw) {
   out.incomes ??= [];
   out.plans ??= [];
   out.yields ??= [];
+  out.vouchers ??= [];
+  out.voucherMoves ??= [];
   names.forEach((name) => {
     if (!Array.isArray(out[name])) throw Error("Coleção inválida: " + name);
     const ids = new Set();
@@ -135,6 +141,7 @@ function validateState(raw) {
     "debtors",
     "imports",
     "incomes",
+    "vouchers",
   ].forEach((name) =>
     out[name].forEach((x) => {
       if (typeof x.name !== "string" || !x.name.trim()) throw Error("Cadastro sem nome em " + name + ".");
@@ -277,6 +284,22 @@ function validateState(raw) {
       !has("people", r.person)
     )
       throw Error("Receita recorrente inválida.");
+  });
+  out.vouchers.forEach((v) => {
+    integer(v.opening, "saldo do vale");
+    integer(v.monthly, "depósito mensal do vale");
+    if (!has("people", v.person) || !["meal", "food", "fuel", "other"].includes(v.kind)) throw Error("Vale inválido.");
+  });
+  out.voucherMoves.forEach((m) => {
+    integer(m.amount, "lançamento de vale");
+    if (
+      m.amount <= 0 ||
+      !validDate(m.date) ||
+      !["in", "out"].includes(m.kind) ||
+      !has("vouchers", m.voucher) ||
+      !has("people", m.person)
+    )
+      throw Error("Lançamento de vale inválido.");
   });
   const yields = new Set();
   out.yields.forEach((y) => {

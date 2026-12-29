@@ -170,6 +170,25 @@ const LESSONS = [
     ],
   },
   {
+    id: "vouchers",
+    page: "vouchers",
+    title: "🍽️ Vales e benefícios",
+    goal: "Acompanhar o saldo de VR, VA, Ticket, Flash e outros benefícios, sem misturar com o dinheiro das contas.",
+    steps: [
+      "Clique em “＋ Vale” e cadastre cada cartão com o dono e o saldo de hoje.",
+      "Quando a empresa depositar, clique em “＋ Depósito”. Se você informou o depósito mensal no cadastro, o valor já vem preenchido.",
+      "Quando usar, clique em “− Gasto”, informe o valor e quem usou.",
+      "Para ver só um cartão, escolha-o no alto da tela. O mês do topo define o extrato exibido.",
+    ],
+    tips: [
+      "O mesmo cartão tem saldos separados para refeição e alimentação? Cadastre um vale para cada saldo.",
+      "Compra paga com vale não deve ser lançada em Movimentações: esse dinheiro não sai da conta de vocês.",
+      "O saldo não bate com o aplicativo do cartão? Procure no extrato um gasto ou depósito que faltou.",
+    ],
+    practice: "Cadastre um vale e registre o último gasto feito com ele.",
+    quiz: ["Você pagou um almoço de R$ 30,00 com o VR. O saldo do banco muda?", "Não. Só o saldo do vale diminui."],
+  },
+  {
     id: "bills",
     page: "bills",
     title: "📅 Contas recorrentes",
@@ -488,6 +507,15 @@ const BOX_HELP = {
     "Contas que vencem neste mês. Clique em “Registrar” quando pagar. “Desfazer ocorrência” remove o registro deste mês, sem apagar o cadastro.",
   "Todas as contas cadastradas":
     "Todos os cadastros. “Pausar” esconde a conta sem apagá-la. “Excluir” remove o cadastro, mas mantém os pagamentos já registrados.",
+  // Vales
+  "Vales e benefícios": "Cartões que a empresa carrega para refeição, alimentação ou outros usos.",
+  "Saldo nos vales hoje":
+    "Soma dos vales exibidos, com o que foi registrado até hoje. Não entra no total da página inicial, porque só pode ser usado em lugares que aceitam o vale.",
+  "Depositado no mês": "Depósitos registrados no mês escolhido no topo, nos vales exibidos.",
+  "Gasto no mês com vales": "O que foi gasto com os vales exibidos no mês escolhido. Não entra no orçamento.",
+  "Cartão de vale":
+    "O valor grande é o saldo de hoje. Use “− Gasto” a cada compra e “＋ Depósito” quando o benefício cair. “Excluir” apaga o vale e tudo o que foi registrado nele.",
+  "Extrato dos vales": "Depósitos e gastos do mês escolhido, do mais novo para o mais antigo.",
   // A receber
   "Total a receber": "Tudo o que outras pessoas ainda devem a vocês, incluindo parcelas futuras.",
   "A receber no mês": "O que vence no mês escolhido e ainda não foi pago a vocês.",
@@ -532,6 +560,10 @@ const BOX_HELP = {
 
 /* Pelo título da janela. Também vale quando o título continua com um nome: "Pagar fatura Nubank". */
 const FORM_HELP = {
+  "Novo vale": "Cadastre um cartão de benefício com o saldo de hoje. Ele fica separado das contas de vocês.",
+  "Editar vale": "Mudar o saldo antes dos lançamentos muda também o saldo de hoje.",
+  "Depósito no vale": "Registre o valor que a empresa carregou. Não conta como receita.",
+  "Gasto com vale": "Registre o valor da compra e quem usou. Não conta como gasto do orçamento.",
   "Nova receita recorrente":
     "Cadastre uma vez e ela entra na previsão de todos os meses. Para um valor a receber em parcelas, preencha o término. Isto não coloca dinheiro na conta.",
   "Editar receita recorrente": "As mudanças valem para os meses ainda não registrados. O que já foi recebido não muda.",
@@ -599,6 +631,8 @@ const FORM_HELP = {
 
 /* Só para campos que costumam gerar dúvida. */
 const FIELD_HELP = {
+  "Depósito mensal — opcional":
+    "Quanto a empresa costuma depositar. Só preenche o valor para você: cada depósito ainda precisa ser registrado.",
   Tipo: "Conta do dia a dia recebe salário e paga contas. Os outros tipos guardam dinheiro: entram no total da página inicial, mas não no saldo para pagar contas.",
   "Data / competência":
     "Data da compra ou do recebimento. O gasto conta no mês desta data, mesmo que seja pago depois. Em receitas e transferências, é o dia em que o dinheiro se move.",

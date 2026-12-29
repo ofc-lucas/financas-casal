@@ -7,7 +7,7 @@ Depois de cada mudança, atualize o `DIARIO.txt` no mesmo commit, seguindo as re
 
 - Trabalhe no branch `melhorias`. Nunca altere a `main` diretamente.
 - Commits pequenos, com mensagens claras em português.
-- Avise e peça confirmação antes de cada push e antes de apagar arquivos.
+- O push para `melhorias` está autorizado: envie a cada mudança pronta e testada, sem perguntar. Unir à `main` e apagar arquivos exigem confirmação.
 - Site estático: HTML, CSS e JS puros, sem backend e sem dependências desnecessárias.
 - O repositório é público: nunca inclua dados reais, nomes, senhas ou chaves. Testes e exemplos só com dados inventados.
 - Não perca nenhuma funcionalidade existente. Se faltar informação, pergunte em vez de supor.
