@@ -10,16 +10,16 @@ Como usar
 
 SITUAÇÃO ATUAL (29/12/2026)
 ---------------------------
-- Todo o trabalho está no branch "melhorias". A main e o site publicado ainda têm a versão antiga.
+- "melhorias" foi unido à main: o site publicado passa a usar a versão nova.
+- O trabalho continua no branch "melhorias"; a main só recebe o que for autorizado.
 - Os dados ficam só no navegador de cada aparelho. Os do casal são reais: pedir backup antes de sugerir apagar algo.
-- O casal está testando a importação das duas planilhas, o fechamento do mês e a página inicial nova.
+- O casal testou as telas e aprovou.
 
 
 PRÓXIMOS PASSOS
 ---------------
-1. Receber o resultado dos testes e corrigir o que aparecer.
-2. Unir "melhorias" à main, só quando for autorizado.
-3. Firebase, para usar os mesmos dados em vários aparelhos (adiado pelo usuário).
+1. Levar os dados do computador para o site: Exportar JSON em um, Importar JSON no outro.
+2. Planejar o Firebase, para usar os mesmos dados em vários aparelhos. Só implementar com o plano aprovado.
 
 Ideias ainda não aprovadas
 - Projetos com controle de total, pago e pendente por fornecedor.
@@ -72,6 +72,10 @@ Importação de planilhas
 
 HISTÓRICO
 ---------
+29/12/2026 - União à main
+- A versão nova foi para a main. Saíram dela a V4, a cópia da V5 e os dois importadores antigos.
+- Para voltar atrás, o último commit da versão antiga é 0537b03.
+
 29/12/2026 - Trilha com exemplos
 - As perguntas da trilha deram lugar a um exemplo prático por tela, que também aparece no "?" do topo.
 
