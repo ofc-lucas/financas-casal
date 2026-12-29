@@ -31,7 +31,7 @@ const LESSONS = [
     title: "⚙️ Configurações",
     goal: "Deixar o programa pronto: pessoas, contas, cartões e categorias. Faça isto antes de lançar qualquer coisa.",
     steps: [
-      "Em “Pessoas”, clique em “Editar” e troque “Pessoa 1” e “Pessoa 2” pelos nomes de vocês.",
+      "Em “Pessoas”, clique em “Editar”, troque “Pessoa 1” e “Pessoa 2” pelos nomes de vocês e escolha um avatar para cada um.",
       "Em “Contas financeiras”, cadastre cada banco ou carteira com o saldo inicial: quanto havia antes do primeiro lançamento que você vai registrar.",
       "Em “Cartões”, cadastre cada cartão com o dia de fechamento, o dia de vencimento e o limite. Esses dias estão no aplicativo do banco.",
       "Em “Categorias e orçamento”, ajuste as categorias e quanto pretendem gastar por mês em cada uma.",
@@ -115,6 +115,32 @@ const LESSONS = [
     quiz: [
       "O cartão fecha dia 15 e vence dia 25. Uma compra feita no dia 15 de março vence quando?",
       "Em 25 de abril. A compra do dia do fechamento vai para a fatura seguinte.",
+    ],
+  },
+  {
+    id: "receivables",
+    page: "receivables",
+    title: "🤝 A receber",
+    goal: "Controlar o que outras pessoas devem a vocês quando usam o cartão ou quando vocês pagam algo por elas.",
+    steps: [
+      "Clique em “＋ Compra para outra pessoa” e preencha a compra com o valor inteiro, o cartão usado e as parcelas.",
+      "Escolha como dividir: igualmente, tudo para as outras pessoas ou digitando cada valor.",
+      "Marque quem vai pagar. Se a pessoa não estiver na lista, escreva o nome e clique em “＋ Adicionar pessoa”.",
+      "Quando alguém pagar, clique em “Registrar recebimento” e informe o valor, a data e a conta em que o dinheiro entrou.",
+      "Acompanhe em cada pessoa o que vence no mês, o que está atrasado e o que já foi recebido.",
+    ],
+    tips: [
+      "A fatura mostra o valor inteiro, porque são vocês que pagam o banco. Nos gastos e no orçamento entra só a parte de vocês.",
+      "Não lance o recebimento como receita: ele já aumenta o saldo da conta por aqui.",
+      "A pessoa pode pagar só uma parte ou adiantar. O valor abate primeiro as parcelas mais antigas.",
+      "Para dividir uma compra que já foi lançada, abra “Editar” e marque “Parte desta compra é de outra pessoa”.",
+      "Cada parte vence junto com a fatura. Em compras fora do cartão, vence na data de vencimento da despesa.",
+    ],
+    practice:
+      "Pense em alguém que usou o cartão de vocês e registre essa compra. Se não houver ninguém, só conheça a tela.",
+    quiz: [
+      "Uma compra de R$ 400,00 no cartão foi dividida igualmente entre você e 3 irmãos. Quanto aparece na fatura e quanto conta como gasto?",
+      "Na fatura, R$ 400,00. Como gasto de vocês, R$ 100,00. Os outros R$ 300,00 ficam em “A receber”.",
     ],
   },
   {
@@ -327,7 +353,7 @@ const BOX_HELP = {
   "Vencidas de meses anteriores":
     "Contas e faturas de meses passados sem pagamento registrado. Se você já pagou, clique em “Pagar” e informe a data em que pagou.",
   "Gastos por competência":
-    "Soma das despesas com data neste mês, pagas ou não. Compras no cartão contam no mês da compra; as parceladas, uma parcela por mês.",
+    "Soma das despesas com data neste mês, pagas ou não. Compras no cartão contam no mês da compra; as parceladas, uma parcela por mês. Em compras divididas, entra só a parte de vocês.",
   "Receitas do mês": "Soma das receitas com data neste mês. Transferências entre contas de vocês não entram.",
   "Saídas efetivas do mês":
     "Dinheiro que saiu das contas neste mês, incluindo pagamentos de fatura. Transferências não entram.",
@@ -343,7 +369,8 @@ const BOX_HELP = {
   "Calendário do mês":
     "Cada quadro é um dia. Os botões são contas a pagar (vermelho: vencida). Os valores são dinheiro que entrou (verde) ou saiu (vermelho).",
   "Agenda de vencimentos": "As pendências do mês em lista, por ordem de vencimento.",
-  "Entradas de caixa": "Dinheiro que entrou nas contas neste mês. Transferências não entram.",
+  "Entradas de caixa":
+    "Dinheiro que entrou nas contas neste mês, incluindo o que outras pessoas pagaram a vocês. Transferências não entram.",
   "Saídas de caixa": "Dinheiro que saiu das contas neste mês, incluindo pagamentos de fatura.",
   "Fluxo líquido": "Entradas menos saídas. Negativo quer dizer que saiu mais do que entrou.",
   "Competência por categoria":
@@ -353,7 +380,8 @@ const BOX_HELP = {
   "Pendências do período": "O que vence neste mês e ainda não foi pago.",
   // Movimentações
   Resultados: "Quantos lançamentos atendem aos filtros escolhidos.",
-  "Despesas filtradas": "Soma das despesas que aparecem com os filtros atuais, pagas ou não.",
+  "Despesas filtradas":
+    "Soma das despesas que aparecem com os filtros atuais, pagas ou não. Usa o valor inteiro, mesmo nas compras divididas com outras pessoas.",
   "Despesas liquidadas":
     "Parte das despesas filtradas que já foi paga. As do cartão contam quando a fatura está toda paga.",
   "Receitas filtradas": "Soma das receitas que aparecem com os filtros atuais.",
@@ -367,6 +395,15 @@ const BOX_HELP = {
     "Contas que vencem neste mês. Clique em “Registrar” quando pagar. “Desfazer ocorrência” remove o registro deste mês, sem apagar o cadastro.",
   "Todas as contas cadastradas":
     "Todos os cadastros. “Pausar” esconde a conta sem apagá-la. “Excluir” remove o cadastro, mas mantém os pagamentos já registrados.",
+  // A receber
+  "Total a receber": "Tudo o que outras pessoas ainda devem a vocês, incluindo parcelas futuras.",
+  "A receber no mês": "O que vence no mês escolhido e ainda não foi pago a vocês.",
+  "Recebimentos atrasados": "O que já venceu, em qualquer mês, e ainda não foi pago a vocês.",
+  "Recebido no mês":
+    "O que outras pessoas pagaram a vocês no mês escolhido. Entra no saldo da conta, mas não conta como receita.",
+  "Pessoa que deve":
+    "O valor grande é tudo o que falta receber desta pessoa. A lista mostra as próximas parcelas, começando pelas mais antigas.",
+  "A receber de outras pessoas": "Resumo do que devem a vocês por compras feitas no seu cartão ou pagas por vocês.",
   // Orçamento e projeção
   Orçamento: "Soma do limite mensal de todas as categorias.",
   Disponível: "Orçamento total menos os gastos do mês. Negativo quer dizer que o total planejado foi ultrapassado.",
@@ -432,8 +469,14 @@ const FORM_HELP = {
   "Editar patrimônio": "Atualize o valor e a data em que você o consultou.",
   "Novo projeto": "Descreva o plano, o custo total e as etapas. Isto não cria despesas nem muda saldos.",
   "Editar projeto": "Ajuste o plano. Etapas mantidas com o mesmo nome continuam marcadas como concluídas.",
-  "Nova pessoa": "Cadastre alguém que gasta, recebe ou é responsável por contas.",
-  "Editar pessoa": "O novo nome aparecerá também nos lançamentos antigos.",
+  "Nova pessoa":
+    "Cadastre alguém da casa que gasta, recebe ou é responsável por contas. Quem só deve dinheiro a vocês é cadastrado em “A receber”.",
+  "Editar pessoa": "O novo nome e o avatar aparecerão também nos lançamentos antigos.",
+  "Cadastrar quem deve":
+    "Cadastre quem usa o cartão de vocês ou deve dinheiro a vocês. O avatar ajuda a achar a pessoa na lista.",
+  "Editar quem deve": "O novo nome e o avatar aparecerão também nas compras e nos recebimentos antigos.",
+  "Registrar recebimento":
+    "Informe quanto a pessoa pagou e em que conta o dinheiro entrou. Pode ser só uma parte ou várias parcelas de uma vez. Não lance também como receita.",
   "Nova conta": "Cadastre um banco, carteira ou poupança. Para cartão de crédito, use a caixa “Cartões”.",
   "Editar conta": "Mudar o saldo inicial altera o saldo da conta em todos os meses.",
   "Novo cartão":
@@ -455,6 +498,10 @@ const FIELD_HELP = {
   "Número de parcelas": "Use 1 para compra à vista. Acima disso, o valor informado é o total da compra.",
   "Primeira parcela — mês opcional":
     "Deixe em branco para o programa calcular. No cartão, é o mês da fatura da primeira parcela; sem cartão, o mês da primeira cobrança.",
+  "Como dividir":
+    "Igualmente: numa compra para 3 pessoas marcadas, o valor é dividido por 4, contando vocês como uma parte. “Tudo é das pessoas marcadas”: nada fica como gasto de vocês.",
+  "Ou use outro emoji":
+    "Cole ou digite um emoji. No Windows, aperte a tecla Windows e o ponto (.) para abrir a lista. No celular, use o teclado de emojis.",
   "Data efetiva": "Dia em que o dinheiro saiu da conta, mesmo que seja diferente do vencimento.",
   "Valor previsto (R$)": "Quanto a conta costuma custar. Ao registrar cada mês, você informa o valor real.",
   Recorrência: "De quanto em quanto tempo a conta se repete, a partir do mês de início.",

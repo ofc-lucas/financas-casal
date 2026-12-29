@@ -30,6 +30,8 @@ function fresh() {
     transactions: [],
     bills: [],
     invoicePayments: [],
+    debtors: [],
+    receipts: [],
     goals: [],
     assets: [],
     projects: [],
@@ -68,6 +70,13 @@ const cleanId = (v) =>
         .join("")
         .slice(0, 120) || id();
 
+/* Só o primeiro emoji do texto; qualquer outra coisa vira vazio. */
+function cleanAvatar(text) {
+  if (typeof text !== "string" || !text.trim()) return "";
+  const first = [...new Intl.Segmenter("pt-BR", { granularity: "grapheme" }).segment(text.trim())][0].segment;
+  return first.length <= 40 && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(first) ? first : "";
+}
+
 function validateState(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw Error("Base inválida.");
   const out = clone(raw);
@@ -83,7 +92,12 @@ function validateState(raw) {
     "goals",
     "assets",
     "projects",
+    "debtors",
+    "receipts",
   ];
+  // Bases gravadas antes da divisão de compras não têm estas listas.
+  out.debtors ??= [];
+  out.receipts ??= [];
   names.forEach((name) => {
     if (!Array.isArray(out[name])) throw Error("Coleção inválida: " + name);
     const ids = new Set();
@@ -97,11 +111,15 @@ function validateState(raw) {
   const integer = (v, label, negative = false) => {
     if (!Number.isSafeInteger(v) || (!negative && v < 0)) throw Error("Valor em centavos inválido: " + label);
   };
-  ["people", "accounts", "cards", "categories", "bills", "goals", "assets", "projects"].forEach((name) =>
+  ["people", "accounts", "cards", "categories", "bills", "goals", "assets", "projects", "debtors"].forEach((name) =>
     out[name].forEach((x) => {
       if (typeof x.name !== "string" || !x.name.trim()) throw Error("Cadastro sem nome em " + name + ".");
     }),
   );
+  [...out.people, ...out.debtors].forEach((p) => {
+    p.avatar = cleanAvatar(p.avatar);
+    p.color = typeof p.color === "string" && /^[a-z]{1,20}$/.test(p.color) ? p.color : "";
+  });
   out.accounts.forEach((a) => {
     integer(a.opening, "saldo inicial", true);
     if (!has("people", a.person)) throw Error("Titular de conta ausente.");
@@ -128,6 +146,17 @@ function validateState(raw) {
       throw Error("Data ou mês inválido em movimentação.");
     if ([t.installN, t.installTotal].some((n) => (t.group || n !== undefined) && (!Number.isInteger(n) || n < 1)))
       throw Error("Parcela inválida.");
+    if (t.shares !== undefined) {
+      if (t.kind !== "expense" || !Array.isArray(t.shares)) throw Error("Divisão de compra inválida.");
+      const debtors = new Set();
+      t.shares.forEach((x) => {
+        integer(x?.amount, "divisão de compra");
+        if (x.amount <= 0 || !has("debtors", x.debtor) || debtors.has(x.debtor))
+          throw Error("Divisão de compra inválida.");
+        debtors.add(x.debtor);
+      });
+      if (sum(t.shares) > t.amount) throw Error("Divisão maior que o valor da compra.");
+    }
     if (t.kind !== "expense" && (t.card || t.payment)) throw Error("Receita ou transferência com dados de despesa.");
     if (t.kind === "income" && !has("accounts", t.account)) throw Error("Conta da receita ausente.");
     if (t.kind === "transfer" && (!has("accounts", t.from) || !has("accounts", t.to) || t.from === t.to))
@@ -165,6 +194,16 @@ function validateState(raw) {
     )
       throw Error("Pagamento de fatura inválido.");
   });
+  const owed = new Map();
+  out.transactions.forEach((t) => t.shares?.forEach((x) => owed.set(x.debtor, (owed.get(x.debtor) || 0) + x.amount)));
+  out.receipts.forEach((r) => {
+    integer(r.amount, "recebimento");
+    if (r.amount <= 0 || !has("debtors", r.debtor) || !has("accounts", r.account) || !has("people", r.person))
+      throw Error("Recebimento inválido.");
+    if (!validDate(r.date)) throw Error("Data de recebimento inválida.");
+    owed.set(r.debtor, (owed.get(r.debtor) || 0) - r.amount);
+  });
+  if ([...owed.values()].some((x) => x < 0)) throw Error("Recebimento superior ao total devido.");
   out.bills.forEach((b) => {
     integer(b.amount, "conta recorrente");
     if (

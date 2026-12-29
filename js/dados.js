@@ -132,6 +132,12 @@ function category(c) {
   return S.categories.find((x) => x.id === c);
 }
 
+function debtor(d) {
+  return S.debtors.find((x) => x.id === d);
+}
+
+const debtorName = (d) => debtor(d)?.name || "Pessoa removida";
+
 const pn = (p) => person(p)?.name || "Terceiro";
 
 const an = (a) => account(a)?.name || "Conta removida";

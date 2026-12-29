@@ -356,6 +356,143 @@ td.wrap {
   text-align: center;
   color: var(--muted);
 }
+/* Avatares */
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--av);
+  color: #172033;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+}
+.avatar-indigo {
+  --av: #c7d2fe;
+}
+.avatar-pink {
+  --av: #fbcfe8;
+}
+.avatar-green {
+  --av: #bbf7d0;
+}
+.avatar-amber {
+  --av: #fde68a;
+}
+.avatar-red {
+  --av: #fecaca;
+}
+.avatar-cyan {
+  --av: #a5f3fc;
+}
+.avatar-purple {
+  --av: #e9d5ff;
+}
+.avatar-gray {
+  --av: #d5dce6;
+}
+.avatar-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.avatar-top .field {
+  flex: 1;
+}
+#avatarPreview .avatar {
+  width: 72px;
+  height: 72px;
+  font-size: 40px;
+}
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.picker legend {
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+.pick {
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+}
+.pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pick > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  font-size: 24px;
+}
+.pick > .avatar {
+  border-radius: 50%;
+}
+.pick input:checked + span {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 2px var(--focus);
+}
+.pick input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+/* Compra dividida com outras pessoas */
+.sharebox {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 12px 4px;
+  margin: 4px 0 12px;
+}
+.share {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.share label {
+  flex: 1;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.share > input {
+  width: 130px;
+}
+#newDebtor {
+  flex: 1 1 200px;
+  width: auto;
+}
+#shareSummary {
+  margin-top: 12px;
+}
 /* Ajuda: botões "?" e trilha */
 .titled {
   display: flex;

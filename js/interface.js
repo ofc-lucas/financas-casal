@@ -25,7 +25,7 @@ function announce(text) {
   }, 50);
 }
 
-function options(arr, value, label = (x) => x.name, empty = "") {
+function options(arr, value, label = (x) => (x.avatar ? x.avatar + " " : "") + x.name, empty = "") {
   return (
     (empty ? `<option value="">${esc(empty)}</option>` : "") +
     arr
@@ -132,9 +132,9 @@ function kpi(label, value, cls = "") {
   return `<div class="card kpi"><strong class="${cls}">${esc(value)}</strong><div class="titled"><span>${esc(label)}</span>${helpButton(label, helpFor(BOX_HELP, label))}</div></div>`;
 }
 
-/* topic: nome da explicação em BOX_HELP, quando o título varia. */
-function cardBox(title, body, topic = title) {
-  return `<section class="card"><div class="titled"><h2>${esc(title)}</h2>${helpButton(title, helpFor(BOX_HELP, topic))}</div>${body}</section>`;
+/* topic: nome da explicação em BOX_HELP, quando o título varia; icon: HTML antes do título. */
+function cardBox(title, body, topic = title, icon = "") {
+  return `<section class="card"><div class="titled">${icon}<h2>${esc(title)}</h2>${helpButton(title, helpFor(BOX_HELP, topic))}</div>${body}</section>`;
 }
 
 function empty(text) {
@@ -174,7 +174,11 @@ function labelCells() {
     );
   });
   document.querySelectorAll("#content tbody tr,#content .row.between").forEach((row) => {
-    const name = (row.querySelector("td.wrap") || row.querySelector("td,span,strong"))?.firstChild?.textContent?.trim();
+    const name = (
+      row.querySelector("td.wrap") ||
+      row.querySelector(".who span:last-child") ||
+      row.querySelector("td,span,strong")
+    )?.firstChild?.textContent?.trim();
     if (name)
       row
         .querySelectorAll("button:not([aria-label])")

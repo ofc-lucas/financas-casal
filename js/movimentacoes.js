@@ -18,7 +18,7 @@ function filteredTransactions() {
       if (f.status && status(t, totals) !== f.status) return false;
       if (
         q &&
-        !`${t.description || ""} ${pn(t.person)} ${an(t.account)} ${t.card ? cn(t.card) : ""} ${catn(t.cat)}`
+        !`${t.description || ""} ${pn(t.person)} ${(t.shares || []).map((x) => debtorName(x.debtor)).join(" ")} ${an(t.account)} ${t.card ? cn(t.card) : ""} ${catn(t.cat)}`
           .toLocaleLowerCase("pt-BR")
           .includes(q)
       )
@@ -82,11 +82,7 @@ function viewMovements() {
       f.kind,
     ),
   )}
-  ${filterSelect(
-    "person",
-    "Pessoa",
-    options(S.people, f.person, (x) => x.name, "Todas as pessoas"),
-  )}
+  ${filterSelect("person", "Pessoa", options(S.people, f.person, undefined, "Todas as pessoas"))}
   ${filterSelect(
     "account",
     "Conta",
@@ -209,11 +205,11 @@ function transactionResults() {
   <td class="m-check"><input type="checkbox" aria-label="Selecionar movimentação ${esc(t.description || dateBR(t.date))}" ${ui.selected.has(t.id) ? "checked" : ""} onchange="toggleSelection('${t.id}',this.checked)"></td>
   <td class="m-date">${dateBR(t.date)}${t.due ? `<br><small class="muted">Vence ${dateBR(t.due)}</small>` : ""}</td>
   <td class="m-kind">${{ income: "💚 Receita", expense: "💸 Despesa", transfer: "⇄ Transferência" }[t.kind]}</td>
-  <td class="m-person">${esc(pn(t.person))}</td>
+  <td class="m-person">${who(person(t.person))}</td>
   <td class="m-account">${esc(t.kind === "transfer" ? an(t.from) + " → " + an(t.to) : t.card ? cn(t.card) : an(t.account))}
   ${t.card ? `<br><small class="muted">Fatura ${monthBR(transactionInvoice(t))}</small>` : ""}
   ${t.payment ? `<br><small class="good">Pago: ${dateBR(t.payment.date)} · ${esc(an(t.payment.account))}</small>` : ""}</td>
-  <td class="m-cat ${t.cat ? "" : "m-none"}">${t.cat ? esc(catn(t.cat)) : "—"}</td><td class="wrap m-desc">${esc(t.description || "—")}</td>
+  <td class="m-cat ${t.cat ? "" : "m-none"}">${t.cat ? esc(catn(t.cat)) : "—"}</td><td class="wrap m-desc">${esc(t.description || "—")}${sharesNote(t)}</td>
   <td class="m-inst ${t.group ? "" : "m-none"}">${t.group ? `${t.installN}/${t.installTotal}` : "—"}</td><td class="m-value">${money(t.amount)}</td><td class="m-status">${badge(status(t, totals), t.kind)}</td>
   <td class="m-actions"><div class="actions">${t.kind === "expense" && !t.card ? (t.payment ? `<button onclick="undoExpense('${t.id}')">Desfazer pagamento</button>` : `<button onclick="payExpense('${t.id}')">Pagar</button>`) : t.card ? `<button onclick="ui.card='${t.card}';ui.month='${transactionInvoice(t)}';go('cards')">Fatura</button>` : ""}
   <button onclick="editMovement('${t.id}')">Editar</button><button class="danger" onclick="deleteMovement('${t.id}')">Excluir</button></div></td>
@@ -225,7 +221,7 @@ function transactionResults() {
 }
 
 /* Cadastro e edição de movimentações. */
-function movement(kind = "", editId = "", scope = "single") {
+function movement(kind = "", editId = "", scope = "single", shared = false) {
   const old = S.transactions.find((t) => t.id === editId);
   const t = old || {
     kind: kind || "expense",
@@ -257,7 +253,7 @@ function movement(kind = "", editId = "", scope = "single") {
     'onchange="movementFields()"',
   )}
   ${selectField("person", "Quem realizou / recebeu", options(S.people, t.person))}
-  ${field("amount", t.group ? "Valor desta parcela (R$)" : "Valor (R$)", amtInput(t.amount), "text", 'required inputmode="decimal"')}
+  ${field("amount", t.group ? "Valor desta parcela (R$)" : "Valor (R$)", amtInput(t.amount), "text", 'required inputmode="decimal" oninput="updateShares()"')}
   ${field("date", "Data / competência", t.date, "date", "required")}
   <div class="full">${field("description", "Descrição", t.description || "")}</div>
   <div id="expenseFields" class="full">
@@ -295,6 +291,7 @@ function movement(kind = "", editId = "", scope = "single") {
     )}
     ${old ? field("payDate", "Data do pagamento", t.payment?.date || today(), "date") + selectField("payAccount", "Conta que pagou", options(S.accounts, t.payment?.account || t.account)) + selectField("payPerson", "Quem pagou", options(S.people, t.payment?.person || t.person)) : ""}
     </div>
+    ${shareFields(t, shared)}
     <p id="cardHint" class="muted small">Cartão: a saída de dinheiro ocorrerá ao pagar a fatura.</p>
     ${
       !old
@@ -316,6 +313,7 @@ function movement(kind = "", editId = "", scope = "single") {
     (f) => saveMovement(f, old, scope),
   );
   movementFields();
+  updateShares();
   if (old) {
     $("#kind").disabled = true;
     $("#kind").name = "lockedKind";
@@ -391,6 +389,7 @@ function saveMovement(f, old, scope) {
   if (kind === "expense") {
     if (!category(f.cat)) throw Error("Selecione uma categoria.");
     base.cat = f.cat;
+    base.shares = readShares(f, amount);
     if (f.mode === "credit") {
       if (!card(f.card)) throw Error("Selecione um cartão.");
       base.card = f.card;
@@ -418,9 +417,12 @@ function createMovement(f, base) {
     invoiceMY = base.card ? invoiceMonth(f.date, card(base.card)) : "";
   // O vencimento da primeira parcela nunca fica antes do mês inicial escolhido.
   const firstDue = base.due && f.first && monthOf(base.due) < f.first ? f.first : monthOf(base.due);
-  const changes = [];
+  const changes = usedNewDebtors(base.shares || []),
+    shares = sharesByInstallment(base.shares || [], count);
   for (let j = 0; j < count; j++) {
     const t = { ...clone(base), id: id(), createdAt: new Date().toISOString(), amount: q + (j < rem ? 1 : 0) };
+    if (shares[j].length) t.shares = shares[j];
+    else delete t.shares;
     if (base.card) t.invoiceMY = invoiceMY;
     if (count > 1) {
       t.group = group;
@@ -454,6 +456,7 @@ function updateMovement(f, base, old, scope) {
     if (base.card && targets.some((t) => t.payment && !t.card))
       throw Error("Há parcela ou despesa já paga nesta alteração. Desfaça o pagamento antes de converter para cartão.");
     checkInvoicePayments(targets, next);
+    checkReceipts(targets, next);
     const paidOthers = targets.filter((t, j) => t !== old && t.payment && t.amount !== next[j].amount).length;
     if (
       paidOthers &&
@@ -465,14 +468,14 @@ function updateMovement(f, base, old, scope) {
   }
   const byId = new Map(next.map((t) => [t.id, t]));
   commit(
-    next.map((t) => put("transactions", t)),
+    [...usedNewDebtors(base.shares || []), ...next.map((t) => put("transactions", t))],
     old.payment && !byId.get(old.id).payment
       ? "Movimentação atualizada; pagamento removido."
       : "Movimentação atualizada.",
   );
 }
 
-/* Mudanças que excluem as movimentações; recusa se deixar fatura com pagamento maior que o total. */
+/* Mudanças que excluem as movimentações; recusa se sobrar pagamento de fatura ou recebimento sem compra. */
 function deleteTransactions(targets) {
   for (const c of S.cards) {
     const months = [...new Set(targets.filter((t) => t.card === c.id).map(transactionInvoice))];
@@ -483,6 +486,7 @@ function deleteTransactions(targets) {
         throw Error("Desfaça os pagamentos da fatura antes de excluir estas compras.");
     }
   }
+  checkReceipts(targets);
   return targets.map((t) => del("transactions", t.id));
 }
 

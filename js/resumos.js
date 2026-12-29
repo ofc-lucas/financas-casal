@@ -32,6 +32,7 @@ function viewDashboard() {
   ${cardBox("Contas financeiras — saldo no fim do período", S.accounts.map((a) => `<div class="row between"><span>${esc(a.name)} · ${esc(pn(a.person))}</span><strong class="${balance(a.id, onDay(my, 31)) < 0 ? "bad" : "good"}">${money(balance(a.id, onDay(my, 31)))}</strong></div><hr style="border:0;border-top:1px solid var(--border)">`).join("") || empty("Cadastre uma conta."))}
   ${cardBox("Obrigações do período", obligationTable(obs))}
   </div>
+  ${receivablesSummary()}
   <div class="grid g2">${cardBox("Gastos e receitas — últimos seis meses", barChart(history, ["Gastos", "Receitas"], 420))}
   ${cardBox("Gastos por categoria e orçamento", barChart(categories, ["Gastos", "Orçamento"], 420))}</div>
   ${cardBox(
@@ -39,7 +40,7 @@ function viewDashboard() {
     `<div class="scroll"><table><thead><tr><th>Pessoa</th><th>Entradas</th><th>Saídas</th><th>Fluxo líquido</th></tr></thead><tbody>${S.people
       .map((p) => {
         const ev = cash.filter((e) => e.person === p.id);
-        return `<tr><td>${esc(p.name)}</td><td>${money(
+        return `<tr><td>${who(p)}</td><td>${money(
           sum(
             ev.filter((e) => e.delta > 0),
             (e) => e.delta,
@@ -156,6 +157,8 @@ function exportCSV(filtered) {
     "Quem pagou",
     "Conta origem",
     "Conta destino",
+    "Parte do casal",
+    "Parte de outras pessoas",
   ];
   const totals = invoiceTotals();
   const data = rows.map((t) => [
@@ -176,6 +179,8 @@ function exportCSV(filtered) {
     t.payment ? pn(t.payment.person) : "",
     t.from ? an(t.from) : "",
     t.to ? an(t.to) : "",
+    t.kind === "expense" ? amtInput(ownPart(t)) : "",
+    (t.shares || []).map((x) => `${debtorName(x.debtor)}: ${amtInput(x.amount)}`).join(" | "),
   ]);
   download(
     "\uFEFF" + [header, ...data].map((r) => r.map(csvCell).join(";")).join("\r\n"),

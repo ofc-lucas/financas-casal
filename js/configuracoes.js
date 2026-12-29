@@ -14,7 +14,7 @@ function viewRecovery() {
 /* Configurações e cadastros, exclusões protegidas por referências. */
 function viewSettings() {
   return `<div class="grid g2">
-  ${cardBox("Pessoas", S.people.map((p) => `<div class="row between"><span>${esc(p.name)}</span><button onclick="editPerson('${p.id}')">Editar</button></div>`).join("") + `<button onclick="editPerson()">＋ Pessoa</button>`)}
+  ${cardBox("Pessoas", S.people.map((p) => `<div class="row between" style="margin:8px 0">${who(p)}<button onclick="editPerson('${p.id}')">Editar</button></div>`).join("") + `<button onclick="editPerson()">＋ Pessoa</button>`)}
   ${cardBox("Contas financeiras", S.accounts.map((a) => `<div class="row between" style="margin:8px 0"><span>${esc(a.name)} · ${esc(pn(a.person))}<br><small class="muted">Inicial: ${money(a.opening)}</small></span><div class="actions"><button onclick="editAccount('${a.id}')">Editar</button><button class="danger" onclick="deleteAccount('${a.id}')">Excluir</button></div></div>`).join("") + `<button onclick="editAccount()">＋ Conta</button>`)}
   ${cardBox("Cartões", S.cards.map((c) => `<div class="row between" style="margin:8px 0"><span>${esc(c.name)} · fecha ${c.closeDay} / vence ${c.dueDay}</span><div class="actions"><button onclick="editCard('${c.id}')">Editar</button><button class="danger" onclick="deleteCard('${c.id}')">Excluir</button></div></div>`).join("") + `<button onclick="editCard()">＋ Cartão</button>`)}
   ${cardBox("Meios de pagamento", `<p class="muted small">Meios não possuem saldo. Contas financeiras possuem saldo.</p>${S.methods.map((m) => `<span class="badge">${esc(m)}</span>`).join(" ")}<p><button onclick="editMethods()">Editar meios</button></p>`)}
@@ -43,14 +43,11 @@ function viewSettings() {
 }
 
 function editPerson(pid = "") {
-  const p = person(pid) || { name: "" };
-  modal(pid ? "Editar pessoa" : "Nova pessoa", field("name", "Nome", p.name, "text", "required"), (f) => {
-    if (!f.name.trim()) throw Error("Informe o nome.");
-    commit(
-      [put("people", { id: pid || id(), name: f.name.trim() })],
-      "Nome salvo; referências históricas preservadas por ID.",
-    );
-  });
+  const p = person(pid) || { name: "", avatar: "", color: AVATAR_COLORS[S.people.length % 8][0] };
+  modal(pid ? "Editar pessoa" : "Nova pessoa", avatarFields(p), (f) =>
+    commit([put("people", { ...p, id: pid || id(), ...readAvatar(f) })], "Pessoa salva; lançamentos antigos mantidos."),
+  );
+  bindAvatarPreview();
 }
 
 function editAccount(aid = "") {

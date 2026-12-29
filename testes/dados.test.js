@@ -69,7 +69,9 @@ test("telas não alteram os dados diretamente",()=>{
   passo(`deleteGoal(S.goals[0].id)`,`!S.goals.length`);
   passo(`editProject();enviar({name:"Obra",amount:"10,00",count:"1",start:"2026-12-01",milestones:"a\\nb"});toggleMilestone(S.projects[0].id,1,true)`,`S.projects[0].milestones[1].done&&!S.projects[0].milestones[0].done`);
   passo(`editAsset();enviar({name:"Carro",kind:"asset",type:"",amount:"1,00",date:"2026-12-01"});deleteRecord("assets",S.assets[0].id)`,`!S.assets.length`);
-  passo(`editPerson("p1");enviar({name:"Novo nome"})`,`person("p1").name==="Novo nome"&&S.people.length===2`);
+  passo(`applyChanges([put("debtors",{id:"d",name:"Ana"})]);criar({shared:"on",share_d:"50,00"});receiveFrom("d");enviar({amount:"20,00",date:"2026-12-28",account:"wallet",note:""})`,`S.receipts[0].amount===2000`);
+  passo(`undoReceipt(S.receipts[0].id)`,`!S.receipts.length`);
+  passo(`bindAvatarPreview=()=>{};editPerson("p1");enviar({name:"Novo nome",avatar:"🐶",color:"pink"})`,`person("p1").name==="Novo nome"&&person("p1").avatar==="🐶"&&S.people.length===2`);
   passo(`editCard("c2");enviar({name:"C",person:"p1",closeDay:"5",dueDay:"9",limit:"1,00"})`,`card("c2").closeDay===5`);
   passo(`editCategory();enviar({name:"Nova",budget:"1,00"})`,`S.categories.at(-1).name==="Nova"`);
   passo(`editAccount();enviar({name:"Banco",person:"p1",opening:"1,00",negative:"yes"})`,`S.accounts.at(-1).opening===-100`);

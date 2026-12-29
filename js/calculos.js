@@ -76,8 +76,91 @@ function status(t, totals = null) {
 
 const spentOn = (cid, expenses) => sum(expenses.filter((t) => t.cat === cid));
 
+/* Parte do casal em uma compra dividida com outras pessoas. */
+const ownPart = (t) => t.amount - sum(t.shares || []);
+
+/* Gastos do mês, só com a parte do casal: o que é de outras pessoas não conta como gasto. */
 function spentIn(my) {
-  return S.transactions.filter((t) => t.kind === "expense" && monthOf(t.date) === my);
+  return S.transactions
+    .filter((t) => t.kind === "expense" && monthOf(t.date) === my)
+    .map((t) => (t.shares ? { ...t, amount: ownPart(t) } : t))
+    .filter((t) => t.amount > 0);
+}
+
+/* Divide um total em n partes que diferem no máximo um centavo; as primeiras recebem a sobra. */
+const splitEqual = (total, n) => Array.from({ length: n }, (_, j) => Math.floor(total / n) + (j < total % n ? 1 : 0));
+
+/* Leva a divisão da compra inteira para cada parcela. Soma as partes em sequência antes de dividir:
+   assim cada pessoa paga exatamente o seu total e nenhuma parcela passa do próprio valor. */
+function sharesByInstallment(shares, count) {
+  let previous = splitEqual(0, count),
+    total = 0;
+  const rows = shares.map((x) => {
+    total += x.amount;
+    const next = splitEqual(total, count),
+      part = next.map((v, j) => v - previous[j]);
+    previous = next;
+    return part;
+  });
+  return Array.from({ length: count }, (_, j) =>
+    shares.map((x, i) => ({ debtor: x.debtor, amount: rows[i][j] })).filter((x) => x.amount > 0),
+  );
+}
+
+/* Mesma proporção em uma parcela de valor um pouco diferente. */
+function scaleShares(shares, from, to) {
+  let total = 0,
+    previous = 0;
+  return shares
+    .map((x) => {
+      total += x.amount;
+      const next = Math.round((total * to) / from),
+        amount = next - previous;
+      previous = next;
+      return { debtor: x.debtor, amount };
+    })
+    .filter((x) => x.amount > 0);
+}
+
+/* Partes de outras pessoas, da mais antiga para a mais nova. Vencem com a fatura ou com a despesa.
+   Os recebimentos de cada pessoa abatem primeiro o que venceu antes; open é o que ainda falta. */
+function receivables() {
+  const rows = S.transactions
+    .filter((t) => t.shares)
+    .flatMap((t) => {
+      const due = t.card ? onDay(transactionInvoice(t), card(t.card)?.dueDay || 1) : t.due || t.date;
+      return t.shares.map((x) => ({
+        ...x,
+        tx: t.id,
+        due,
+        label: (t.description || "Compra") + (t.group ? ` (${t.installN}/${t.installTotal})` : ""),
+      }));
+    })
+    .sort((a, b) => a.due.localeCompare(b.due));
+  const received = new Map();
+  S.receipts.forEach((r) => received.set(r.debtor, (received.get(r.debtor) || 0) + r.amount));
+  return rows.map((r) => {
+    const used = Math.min(r.amount, received.get(r.debtor) || 0);
+    received.set(r.debtor, (received.get(r.debtor) || 0) - used);
+    const open = r.amount - used;
+    return { ...r, open, status: !open ? "paid" : r.due < today() ? "overdue" : "pending" };
+  });
+}
+
+/* Impede que alguém fique com mais recebimentos do que dívidas depois de editar ou excluir compras. */
+function checkReceipts(before, after = []) {
+  const owed = (rows, did) =>
+    sum(
+      rows.flatMap((t) => t.shares || []).filter((x) => x.debtor === did),
+      (x) => x.amount,
+    );
+  new Set(before.flatMap((t) => (t.shares || []).map((x) => x.debtor))).forEach((did) => {
+    const received = sum(S.receipts.filter((r) => r.debtor === did));
+    if (received > owed(S.transactions, did) - owed(before, did) + owed(after, did))
+      throw Error(
+        `${debtorName(did)} ficaria com mais pagamentos do que dívidas. Desfaça o recebimento em “A receber” primeiro.`,
+      );
+  });
 }
 
 function cashEvents() {
@@ -130,6 +213,16 @@ function cashEvents() {
       person: p.person,
       label: "Pagamento de fatura " + cn(p.card),
       payment: p.id,
+    }),
+  );
+  S.receipts.forEach((r) =>
+    events.push({
+      date: r.date,
+      account: r.account,
+      delta: r.amount,
+      person: r.person,
+      label: "Recebido de " + debtorName(r.debtor),
+      receipt: r.id,
     }),
   );
   return events;
@@ -268,6 +361,11 @@ function updatedExpense(t, f, base, old, members) {
   ["amount", "person", "cat"].forEach((k) => {
     if (base[k] !== old[k]) n[k] = base[k];
   });
+  const shares = base.shares || [],
+    sharesChanged = JSON.stringify(shares) !== JSON.stringify(old.shares || []);
+  if (isOld) n.shares = shares;
+  else if (sharesChanged || sum(t.shares || []) > n.amount) n.shares = scaleShares(shares, base.amount, n.amount);
+  if (!n.shares?.length) delete n.shares;
   if (base.description !== (old.description || "")) n.description = base.description;
   n.date = moveLike(
     t.date,

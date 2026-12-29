@@ -19,7 +19,7 @@ test("nenhum texto de ajuda ficou sem lugar na tela",()=>{
 test("toda caixa e todo indicador têm explicação",()=>{
   const app=abrirApp();
   app.run(`criar({mode:"credit",card:"c1"});
-  applyChanges([put("goals",{id:"g",name:"Minha meta",target:1,deadline:"",account:"a2"}),put("projects",{id:"p",name:"Meu projeto",amount:1,count:1,start:"2026-01-01",end:"",milestones:[]})]);
+  applyChanges([put("goals",{id:"g",name:"Minha meta",target:1,deadline:"",account:"a2"}),put("projects",{id:"p",name:"Meu projeto",amount:1,count:1,start:"2026-01-01",end:"",milestones:[]}),put("debtors",{id:"d",name:"Ana"})]);criar({shared:"on",share_d:"50,00"});
   var faltam=[],original=helpFor;helpFor=(t,titulo)=>{const x=original(t,titulo);if(t===BOX_HELP&&!x)faltam.push(titulo);return x};
   Object.keys(pages).forEach(p=>go(p))`);
   assert.equal(app.run(`faltam.join()`),"");
@@ -34,7 +34,8 @@ test("toda janela tem explicação",()=>{
   ui.filters.month="";ui.selected.add(S.transactions[2].id);bulkPay();
   invoiceDetails("c1","2026-12");payInvoice("c1","2026-12");editBill();editBill("b");payBill("b","2026-12");
   editGoal();editGoal("g");goalTransfer("g",true);goalTransfer("g",false);editAsset();editAsset("x");editProject();editProject("p");
-  editPerson();editPerson("p1");editAccount();editAccount("a2");editCard();editCard("c1");editCategory();editCategory(S.categories[0].id);editMethods();`);
+  bindAvatarPreview=()=>{};editPerson();editPerson("p1");editAccount();editAccount("a2");editCard();editCard("c1");editCategory();editCategory(S.categories[0].id);editMethods();
+  applyChanges([put("debtors",{id:"d",name:"Ana"})]);criar({shared:"on",share_d:"50,00"});editDebtor();editDebtor("d");receiveFrom("d");`);
   assert.equal(app.run(`titulos.filter(t=>!helpFor(FORM_HELP,t)).join()`),"");
   // Cada explicação de janela é usada por alguma janela.
   assert.equal(app.run(`Object.values(FORM_HELP).filter(x=>!titulos.some(t=>helpFor(FORM_HELP,t)===x)).join()`),"");
