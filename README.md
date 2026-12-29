@@ -15,6 +15,8 @@ App de controle financeiro para casal. Site estático: HTML, CSS e JavaScript pu
 | `js/validacao.js` | Formato da base, validação e migração das versões 3 e 4 |
 | `js/dados.js` | Dados cadastrados e única porta para alterá-los |
 | `js/calculos.js` | Faturas, saldos, pendências, parcelas e projeção |
+| `js/ajuda-textos.js` | Todos os textos da ajuda e da trilha de aprendizagem |
+| `js/ajuda.js` | Botões “?” e aba “Aprender a usar” |
 | `js/interface.js` | Avisos, janelas, campos, tabelas e gráficos |
 | `js/movimentacoes.js` | Tela e cadastro de movimentações |
 | `js/contas.js` | Cartões, faturas e contas recorrentes |
@@ -35,6 +37,10 @@ save([del("bills", conta.id)]);              // exclui
 ```
 
 Ao trocar o localStorage por outro serviço, a mudança começa em `armazenamento.js` e na função `applyChanges`, em `dados.js`.
+
+## Ajuda
+
+Para mudar uma explicação, edite só `ajuda-textos.js`. Ao criar uma caixa, um indicador ou uma janela, inclua o texto do “?” com o mesmo título: os testes avisam se faltar.
 
 ## Testes
 
