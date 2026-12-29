@@ -84,9 +84,13 @@ function deleteAccount(aid) {
   if (
     S.goals.some((g) => g.account === aid) ||
     cashEvents().some((e) => e.account === aid) ||
+    S.incomes.some((r) => r.account === aid) ||
     S.transactions.some((t) => [t.account, t.from, t.to].includes(aid))
   ) {
-    toast("Conta vinculada a movimentações ou metas. Mantenha o cadastro ou remova os vínculos primeiro.", true);
+    toast(
+      "Conta vinculada a movimentações, receitas recorrentes ou metas. Mantenha o cadastro ou remova os vínculos primeiro.",
+      true,
+    );
     return;
   }
   deleteRecord("accounts", aid);

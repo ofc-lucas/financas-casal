@@ -67,7 +67,7 @@ const toCents = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round
 function parseWorkbook(sheets) {
   const model = sheets.find((x) => modelHeader(x.rows) >= 0);
   if (model) return parseModel(model);
-  const found = { rows: [], checks: [], skipped: [], cards: {}, openings: {} };
+  const found = { rows: [], checks: [], skipped: [], cards: {}, openings: {}, endings: {}, plans: {}, summaries: [] };
   let byTab = 0,
     sideBySide = 0;
   sheets.forEach((sheet) => {
@@ -77,6 +77,7 @@ function parseWorkbook(sheets) {
   });
   if (!byTab && !sideBySide)
     throw Error("Não reconheci esta planilha. Use o modelo ou uma das planilhas de vocês, sem mudar os títulos.");
+  addSalaries(found);
   return {
     ...found,
     format: byTab ? "tabs" : "side",
@@ -94,7 +95,58 @@ function parseMonthTab(sheet, out) {
     other = readOtherExpenses(rows, my, sheet.name, out);
   if (cardTotal) out.checks.push({ my, sheet: sheet.name, part: "Cartões", ...cardTotal });
   if (other) out.checks.push({ my, sheet: sheet.name, part: "Despesas diversas", ...other });
+  const summary = readSummary(rows);
+  if (summary)
+    out.summaries.push({
+      my,
+      sheet: sheet.name,
+      lines: sum(out.rows.slice(before), (r) => (r.extra ? 0 : r.kind === "income" ? r.amount : -r.amount)),
+      ...summary,
+    });
   return out.rows.length > before;
+}
+
+/* Quadro à direita: "SALDO CONTA" e "FALTA/SOBRA" nas abas antigas; "MÊS ANTERIOR + SALARIO" e "SALDO CONTA" nas novas.
+   available é o saldo anterior com o salário já somado; end é o que sobrou no mês. */
+function readSummary(rows) {
+  const found = {};
+  rows.slice(0, 15).forEach((r) =>
+    r.forEach((v, c) => {
+      const key = c > 7 && /^(MES ANTERIOR|SALDO CONTA|FALTA\/SOBRA)/.exec(plain(v))?.[1],
+        value = key && r.slice(c + 1).find((x) => typeof x === "number");
+      if (typeof value === "number") found[key] ??= toCents(value);
+    }),
+  );
+  const old = found["FALTA/SOBRA"] !== undefined,
+    available = old ? found["SALDO CONTA"] : found["MES ANTERIOR"],
+    end = old ? found["FALTA/SOBRA"] : found["SALDO CONTA"];
+  return available === undefined || end === undefined ? null : { available, end };
+}
+
+/* O salário só existe dentro da fórmula do quadro: é o saldo com salário menos o que sobrou no mês anterior. */
+function addSalaries(out) {
+  const ends = new Map(out.summaries.map((x) => [x.my, x.end]));
+  out.summaries.forEach((x) => {
+    const before = ends.get(addMonth(x.my, -1)),
+      salary = before === undefined ? 0 : x.available - before;
+    out.openings[x.my] = before ?? x.available;
+    out.endings[x.my] = x.end;
+    if (salary)
+      out.rows.push({
+        kind: salary > 0 ? "income" : "expense",
+        amount: Math.abs(salary),
+        my: x.my,
+        day: 1,
+        description: salary > 0 ? "Salário e outras entradas" : "Ajuste de saldo da planilha",
+        n: 0,
+        total: 0,
+        card: "",
+        who: "",
+        sheet: x.sheet,
+        warn: "",
+      });
+    out.checks.push({ my: x.my, sheet: x.sheet, part: "Saldo do mês", got: x.available + x.lines, expected: x.end });
+  });
 }
 
 function readCardBlocks(rows, my, sheetName, out) {
@@ -130,6 +182,8 @@ function readCardBlocks(rows, my, sheetName, out) {
         who: x.who,
         sheet: sheetName,
         warn: value > 0 ? "refund" : "",
+        // Cartão anotado depois do total: é compra de verdade, mas a planilha não soma no saldo.
+        ...(closed ? { extra: true } : {}),
       };
       out.rows.push(row);
       if (!closed) main.push(row);
@@ -246,16 +300,19 @@ function parseSideBySide(sheet, out) {
     const next = starts[j + 1] ?? width,
       my = monthTitle(rows[top][c]);
     // Com "Previsto" e "Realizado", vale o último: o realizado.
-    let valueAt = c;
-    for (let x = c + 1; x < next; x++) if (typeof rows[top][x] === "number") valueAt = x;
-    if (valueAt === c) return;
-    readMonthColumn(rows, top, c, valueAt, my, sheet.name, out);
+    const numbers = [];
+    for (let x = c + 1; x < next; x++) if (typeof rows[top][x] === "number") numbers.push(x);
+    if (!numbers.length) return;
+    const valueAt = numbers.at(-1),
+      plannedAt = numbers.length > 1 ? numbers[0] : -1;
+    if (plannedAt > 0) out.plans[my] = toCents(rows[top][plannedAt]);
+    readMonthColumn(rows, top, c, valueAt, plannedAt, my, sheet.name, out);
   });
   return true;
 }
 
-function readMonthColumn(rows, top, c, valueAt, my, sheetName, out) {
-  const add = (kind, name, value, day, card = "", part = null) => {
+function readMonthColumn(rows, top, c, valueAt, plannedAt, my, sheetName, out) {
+  const add = (kind, name, value, day, card = "", part = null, planned = null) => {
     const [text, n, total] = splitInstallment(name);
     out.rows.push({
       kind: value < 0 ? (kind === "expense" ? "income" : "expense") : kind,
@@ -269,6 +326,7 @@ function readMonthColumn(rows, top, c, valueAt, my, sheetName, out) {
       who: "",
       sheet: sheetName,
       warn: "",
+      ...(planned === null ? {} : { planned: Math.max(0, planned) }),
     });
   };
   const cell = (r, x) => String(r[x] ?? "").trim();
@@ -282,6 +340,7 @@ function readMonthColumn(rows, top, c, valueAt, my, sheetName, out) {
       value = toCents(r[valueAt]);
     // O saldo que veio do mês anterior não é receita. Fica guardado para servir de saldo de partida.
     if (/^SALDO EM CONTA/.test(plain(name))) out.openings[my] = value;
+    else if (/^RECEITA FINAL/.test(plain(name))) out.endings[my] = value;
     else if (name && value && !/^(RECEITA (ATUAL|FINAL))/.test(plain(name)))
       add("income", name, value, +/(\d{1,2})[ªº°]? ?DIA|DIA (\d{1,2})/i.exec(name)?.slice(1).find(Boolean) || 1);
   }
@@ -307,11 +366,12 @@ function readMonthColumn(rows, top, c, valueAt, my, sheetName, out) {
     if (/^TOTAL CART/.test(text)) break;
     if (text === "-" || !value) continue;
     got += value;
+    const planned = plannedAt > 0 ? toCents(r[plannedAt]) : null;
     if (inCard) {
       let part = null;
       for (let x = c + 1; x < valueAt; x++) part ||= installmentOf(r[x]);
-      add("expense", name || "Sem descrição", value, day, "Cartão", part);
-    } else add("expense", name || "Sem descrição", value, validDay(r[c + 1]));
+      add("expense", name || "Sem descrição", value, day, "Cartão", part, planned);
+    } else add("expense", name || "Sem descrição", value, validDay(r[c + 1]), "", null, planned);
   }
   out.checks.push({ my, sheet: sheetName, part: "Total do mês", got, expected: toCents(rows[top][valueAt]) });
 }
@@ -413,6 +473,8 @@ function parseModel(sheet) {
     skipped: [],
     cards: {},
     openings: {},
+    endings: {},
+    plans: {},
     errors,
   };
 }

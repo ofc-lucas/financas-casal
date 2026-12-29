@@ -33,6 +33,8 @@ function fresh() {
     debtors: [],
     receipts: [],
     imports: [],
+    incomes: [],
+    plans: [],
     goals: [],
     assets: [],
     projects: [],
@@ -96,11 +98,15 @@ function validateState(raw) {
     "debtors",
     "receipts",
     "imports",
+    "incomes",
+    "plans",
   ];
   // Bases gravadas antes da divisão de compras e da importação de planilhas não têm estas listas.
   out.debtors ??= [];
   out.receipts ??= [];
   out.imports ??= [];
+  out.incomes ??= [];
+  out.plans ??= [];
   names.forEach((name) => {
     if (!Array.isArray(out[name])) throw Error("Coleção inválida: " + name);
     const ids = new Set();
@@ -114,11 +120,22 @@ function validateState(raw) {
   const integer = (v, label, negative = false) => {
     if (!Number.isSafeInteger(v) || (!negative && v < 0)) throw Error("Valor em centavos inválido: " + label);
   };
-  ["people", "accounts", "cards", "categories", "bills", "goals", "assets", "projects", "debtors", "imports"].forEach(
-    (name) =>
-      out[name].forEach((x) => {
-        if (typeof x.name !== "string" || !x.name.trim()) throw Error("Cadastro sem nome em " + name + ".");
-      }),
+  [
+    "people",
+    "accounts",
+    "cards",
+    "categories",
+    "bills",
+    "goals",
+    "assets",
+    "projects",
+    "debtors",
+    "imports",
+    "incomes",
+  ].forEach((name) =>
+    out[name].forEach((x) => {
+      if (typeof x.name !== "string" || !x.name.trim()) throw Error("Cadastro sem nome em " + name + ".");
+    }),
   );
   [...out.people, ...out.debtors].forEach((p) => {
     p.avatar = cleanAvatar(p.avatar);
@@ -142,18 +159,21 @@ function validateState(raw) {
     if (!has("people", t.person)) throw Error("Pessoa da movimentação ausente.");
     // Conferidos em qualquer tipo de movimentação, porque a tela pode exibi-los.
     if (
-      ["account", "from", "to", "cat", "card", "group", "billId", "goalId", "batch"].some((k) => t[k] && !safeId(t[k]))
+      ["account", "from", "to", "cat", "card", "group", "billId", "goalId", "batch", "incomeId"].some(
+        (k) => t[k] && !safeId(t[k]),
+      )
     )
       throw Error("Vínculo inválido em movimentação.");
     if (
       [t.due, t.purchaseDate].some((d) => d && !validDate(d)) ||
-      [t.invoiceMY, t.billMY].some((m) => m && !validMY(m))
+      [t.invoiceMY, t.billMY, t.incomeMY].some((m) => m && !validMY(m))
     )
       throw Error("Data ou mês inválido em movimentação.");
     if ([t.installN, t.installTotal].some((n) => (t.group || n !== undefined) && (!Number.isInteger(n) || n < 1)))
       throw Error("Parcela inválida.");
     if (t.past !== undefined && (t.past !== true || t.kind === "transfer" || t.payment || t.billId))
       throw Error("Histórico importado inválido.");
+    if (t.planned !== undefined) integer(t.planned, "previsto");
     if (t.shares !== undefined) {
       if (t.kind !== "expense" || !Array.isArray(t.shares)) throw Error("Divisão de compra inválida.");
       const debtors = new Set();
@@ -234,6 +254,27 @@ function validateState(raw) {
     )
       throw Error("Conta recorrente inválida.");
     if (b.count && (!Number.isInteger(b.count) || b.count < 1)) throw Error("Quantidade recorrente inválida.");
+  });
+  out.incomes.forEach((r) => {
+    integer(r.amount, "receita recorrente");
+    if (
+      !validMY(r.start) ||
+      (r.end && (!validMY(r.end) || r.end < r.start)) ||
+      !["monthly", "quarterly", "annual", "once"].includes(r.recurrence) ||
+      !Number.isInteger(r.day) ||
+      r.day < 1 ||
+      r.day > 31 ||
+      !has("accounts", r.account) ||
+      !has("people", r.person)
+    )
+      throw Error("Receita recorrente inválida.");
+  });
+  const planned = new Set();
+  out.plans.forEach((p) => {
+    integer(p.amount, "previsto do mês");
+    const key = p.person + "|" + p.my;
+    if (!validMY(p.my) || !has("people", p.person) || planned.has(key)) throw Error("Previsto do mês inválido.");
+    planned.add(key);
   });
   out.goals.forEach((g) => {
     integer(g.target, "meta");

@@ -378,7 +378,7 @@ function cashForecast(my) {
     toPay = sum(obligationsBetween("0000-01", until)) - delta(next.filter((e) => !e.transfer && e.delta < 0)),
     transfers = delta(next.filter((e) => e.transfer)),
     left = balanceNow - toPay + transfers,
-    income = delta(next.filter((e) => !e.transfer && e.delta > 0)),
+    income = delta(next.filter((e) => !e.transfer && e.delta > 0)) + sum(pendingIncomes(monthOf(now), until)),
     owed = sum(
       receivables().filter((r) => r.due <= end),
       (r) => r.open,
@@ -583,6 +583,63 @@ function checkInvoicePayments(before, after) {
     });
 }
 
+/* Receita recorrente já lançada no mês. Uma receita com o mesmo nome, como a importada da planilha, também conta. */
+function incomeTx(r, my) {
+  return (
+    S.transactions.find((t) => t.incomeId === r.id && t.incomeMY === my) ||
+    S.transactions.find(
+      (t) => t.kind === "income" && !t.incomeId && monthOf(t.date) === my && plain(t.description) === plain(r.name),
+    )
+  );
+}
+
+/* Receitas recorrentes que ainda não foram lançadas. */
+function pendingIncomes(from, to) {
+  const list = [];
+  S.incomes.forEach((r) => {
+    for (let my = r.start > from ? r.start : from; my <= to; my = addMonth(my, 1))
+      if (activeBill(r, my) && !incomeTx(r, my)) list.push({ ...r, my, date: onDay(my, r.day) });
+  });
+  return list;
+}
+
+/* Quanto de cada despesa já era esperado: o valor da planilha ou do cadastro recorrente, ou a parcela de uma compra anterior. */
+const plannedOf = (t) => t.planned ?? (t.billId || t.installN > 1 ? t.amount : 0);
+
+/* Previsto e realizado por pessoa. Sem valor definido, soma contas recorrentes e parcelas já assumidas. */
+function monthPlan(my) {
+  const spent = spentIn(my),
+    pending = billsFor(my).filter((b) => !billTx(b.id, my));
+  return S.people.map((p) => {
+    const mine = spent.filter((t) => t.person === p.id),
+      waiting = pending.filter((b) => b.person === p.id),
+      plan = S.plans.find((x) => x.my === my && x.person === p.id),
+      auto = !plan && (waiting.length > 0 || mine.some((t) => t.billId));
+    return {
+      person: p.id,
+      auto,
+      planned: plan ? plan.amount : auto ? sum(mine, plannedOf) + sum(waiting) : null,
+      actual: sum(mine),
+    };
+  });
+}
+
+/* O que passou do previsto, do maior para o menor. */
+function overPlan(my) {
+  const map = new Map();
+  spentIn(my).forEach((t) => {
+    const key = t.person + "|" + plain(t.description);
+    if (!map.has(key))
+      map.set(key, { label: t.description || "Sem descrição", person: t.person, planned: 0, actual: 0 });
+    const x = map.get(key);
+    x.planned += plannedOf(t);
+    x.actual += t.amount;
+  });
+  return [...map.values()]
+    .filter((x) => x.actual > x.planned)
+    .sort((a, b) => b.actual - b.planned - (a.actual - a.planned));
+}
+
 function projectCost(p, my) {
   if (!p.enabled || ["cancelled", "completed"].includes(p.status) || my < monthOf(p.start)) return 0;
   if (p.end && my > monthOf(p.end)) return 0;
@@ -620,7 +677,11 @@ function annualProjection(year) {
     const estimatedVariable = past ? knownVariable : Math.max(knownVariable, average);
     const projected = past ? actual : knownFixed + estimatedVariable + recurring + projects;
     const knownIncome = sum(S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === my));
-    const income = past ? knownIncome : Math.max(knownIncome, incomeAverage);
+    const income = past
+      ? knownIncome
+      : S.incomes.some((r) => r.active)
+        ? knownIncome + sum(pendingIncomes(my, my))
+        : Math.max(knownIncome, incomeAverage);
     return {
       my,
       past,

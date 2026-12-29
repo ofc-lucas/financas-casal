@@ -158,6 +158,7 @@ const LESSONS = [
       "Quando pagar, clique em “Registrar” e informe o valor real, que pode ser diferente do previsto.",
       "Se a cobrança for no cartão, escolha “Cobrar no cartão”. Ela entrará na fatura.",
       "Quando a conta acabar, edite o cadastro e preencha o término.",
+      "Em “Receitas do período”, cadastre salários e outras entradas que se repetem. Registre cada uma quando o dinheiro cair.",
     ],
     tips: [
       "Cadastrar a conta não é pagar. Sem “Registrar”, ela fica como vencida depois do dia.",
@@ -196,6 +197,7 @@ const LESSONS = [
     steps: [
       "Clique em “Editar” em uma categoria e defina quanto pretendem gastar por mês.",
       "Acompanhe as barras durante o mês: verde até 80%, amarela perto do limite e vermelha quando passou.",
+      "Em “Previsto × realizado”, veja quanto cada pessoa passou do que esperava gastar e em quê.",
       "Se uma categoria passar todo mês, combinem um valor mais realista ou onde economizar.",
     ],
     tips: [
@@ -380,6 +382,11 @@ const LESSONS = [
 ];
 
 const BOX_HELP = {
+  "Previsto × realizado":
+    "Compara o que cada pessoa previa gastar no mês com o que gastou. O previsto pode vir da planilha, ser definido por vocês ou ser calculado pelas contas recorrentes e parcelas de compras anteriores.",
+  "Receitas do período":
+    "Salários e outras entradas que se repetem. Clique em “Registrar” quando o dinheiro cair: só então ele entra no saldo. Uma receita já lançada com o mesmo nome no mês também conta como registrada.",
+  "Todas as receitas recorrentes": "Tudo o que está cadastrado, inclusive o que está pausado ou já terminou.",
   // Importar planilhas
   "Escolher planilha":
     "O modelo serve para qualquer lançamento novo e traz uma aba que explica o preenchimento. As planilhas que vocês já usam podem ser lidas direto, sem copiar nada.",
@@ -496,6 +503,12 @@ const BOX_HELP = {
 
 /* Pelo título da janela. Também vale quando o título continua com um nome: "Pagar fatura Nubank". */
 const FORM_HELP = {
+  "Nova receita recorrente":
+    "Cadastre uma vez e ela entra na previsão de todos os meses. Para um valor a receber em parcelas, preencha o término. Isto não coloca dinheiro na conta.",
+  "Editar receita recorrente": "As mudanças valem para os meses ainda não registrados. O que já foi recebido não muda.",
+  "Registrar receita": "Confirme o valor e a data em que o dinheiro caiu. O saldo da conta aumenta nessa data.",
+  "Definir previsto":
+    "Digite quanto cada pessoa pretende gastar neste mês. Vazio, o programa soma as contas recorrentes e as parcelas já assumidas.",
   "Nova movimentação":
     "Comece pelo tipo: os campos mudam conforme a escolha. Despesa é um gasto, receita é dinheiro que entrou e transferência é dinheiro que mudou de conta. Deixe “Já paga” marcada só se o dinheiro já saiu da conta.",
   "Editar movimentação":

@@ -13,7 +13,7 @@ function forecastCards() {
     );
   if (f.income || f.owed) {
     const coming = [
-      f.income ? `${money(f.income)} de entradas já lançadas` : "",
+      f.income ? `${money(f.income)} de receitas previstas` : "",
       f.owed ? `${money(f.owed)} que outras pessoas devem` : "",
     ].filter(Boolean);
     notes.push(
@@ -96,6 +96,7 @@ function viewDashboard() {
   ${late.length ? `<div class="card warn"><strong>⚠️ ${late.length} obrigação(ões) vencida(s): ${money(sum(late))}</strong></div>` : ""}
   ${earlier.length ? cardBox("Vencidas de meses anteriores", obligationTable(earlier)) : ""}
   ${closingBox(my)}
+  ${planBox(my)}
   <div class="grid g4">${kpi("Gastos por competência", money(sum(expenses)))}${kpi("Receitas do mês", money(income), "good")}${kpi("Saídas efetivas do mês", money(out), "bad")}${kpi("Ainda a pagar no período", money(sum(obs)), "warn")}</div>
   <div class="grid g2">
   ${cardBox("Contas financeiras — saldo no fim do período", S.accounts.map((a) => `<div class="row between"><span>${esc(a.name)} · ${esc(pn(a.person))}</span><strong class="${balance(a.id, onDay(my, 31)) < 0 ? "bad" : "good"}">${money(balance(a.id, onDay(my, 31)))}</strong></div><hr style="border:0;border-top:1px solid var(--border)">`).join("") || empty("Cadastre uma conta."))}

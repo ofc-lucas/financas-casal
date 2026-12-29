@@ -22,6 +22,7 @@ App de controle financeiro para casal. Site estático: HTML, CSS e JavaScript pu
 | `js/avatares.js` | Avatares com emoji e cor |
 | `js/receber.js` | Compras divididas com outras pessoas e tela “Compras de outras pessoas” |
 | `js/contas.js` | Cartões, faturas e contas recorrentes |
+| `js/previsao.js` | Receitas recorrentes e previsto × realizado |
 | `js/planejamento.js` | Orçamento, projeção, metas, patrimônio e projetos |
 | `js/resumos.js` | Dashboard, calendário, relatório e CSV |
 | `js/configuracoes.js` | Configurações e cadastros |

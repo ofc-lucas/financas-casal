@@ -104,6 +104,7 @@ function viewBills() {
         .join("") || `<tr><td colspan="5">Nenhuma conta ativa neste período.</td></tr>`
     }</tbody></table></div>`,
   )}
+  ${incomesBox(my)}
   ${cardBox("Todas as contas cadastradas", `<div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Valor</th><th>Recorrência</th><th>Início / término</th><th>Ativa</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody>${S.bills.map((b) => `<tr><td>${esc(b.name)}</td><td>${money(b.amount)}</td><td>${{ monthly: "Mensal", quarterly: "Trimestral", annual: "Anual", once: "Uma vez" }[b.recurrence]}</td><td>${monthBR(b.start)} → ${b.end ? monthBR(b.end) : "Sem fim"}${b.count ? ` · ${b.count} ocorrências` : ""}</td><td>${b.active ? "Sim" : "Não"}</td><td><div class="actions"><button onclick="editBill('${b.id}')">Editar</button><button onclick="toggleBill('${b.id}')">${b.active ? "Pausar" : "Ativar"}</button><button class="danger" onclick="deleteBill('${b.id}')">Excluir</button></div></td></tr>`).join("")}</tbody></table></div>`)} `;
 }
 
@@ -244,6 +245,7 @@ function payBill(bid, my) {
         description: b.name,
         billId: bid,
         billMY: my,
+        planned: b.amount,
         createdAt: new Date().toISOString(),
       };
       if (f.mode === "credit") {

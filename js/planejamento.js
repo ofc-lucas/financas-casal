@@ -7,6 +7,7 @@ function viewBudget() {
     total = sum(expenses),
     budget = sum(S.categories, (c) => c.budget);
   return `<div class="grid g3">${kpi("Orçamento", money(budget))}${kpi("Gastos por competência", money(total))}${kpi("Disponível", money(budget - total), total > budget ? "bad" : "good")}</div>
+  ${planBox(ui.month, true)}
   ${cardBox(
     "Orçamento por categoria",
     S.categories
@@ -30,7 +31,7 @@ function viewBudget() {
 function viewProjection() {
   const year = +ui.month.slice(0, 4),
     rows = annualProjection(year);
-  return `<div class="note">Projeção de ${year}. Meses anteriores ao atual usam os valores registrados; do mês atual em diante são estimativas. Despesas variáveis e receitas usam a média dos três meses anteriores, incluindo meses sem registros. Projetos são estimativas adicionais: não os inclua se já estiverem integralmente lançados.</div>
+  return `<div class="note">Projeção de ${year}. Meses anteriores ao atual usam os valores registrados; do mês atual em diante são estimativas. Despesas variáveis usam a média dos três meses anteriores, incluindo meses sem registros. Receitas usam as recorrentes cadastradas; sem nenhuma, também usam essa média. Projetos são estimativas adicionais: não os inclua se já estiverem integralmente lançados.</div>
   <div class="grid g4">${kpi("Gastos registrados no ano", money(sum(rows, (r) => r.actual)))}${kpi("Gastos projetados", money(sum(rows, (r) => r.projected)))}${kpi("Receitas projetadas", money(sum(rows, (r) => r.income)))}${kpi("Saldo projetado", money(sum(rows, (r) => r.balance)))}</div>
   ${cardBox(
     "Projeção anual",

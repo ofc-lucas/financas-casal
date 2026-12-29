@@ -87,6 +87,9 @@ test("valor igual no mesmo mês é apontado como parecido, e a pessoa decide",()
   const app=abrirApp();app.run(`criar({amount:"50,00",date:"2026-11-20",due:"2026-11-20",description:"Celular"});
   startImport("x",parseWorkbook(${JSON.stringify(abas)}));var r=importPlan(importing).find(r=>r.description==="Vivo")`.replace(/\bnull,/g,"undefined,"));
   assert.equal(app.run(`r.reason+r.like+r.on`),"similarCelularfalse");
+  // Se a planilha é da outra pessoa, o mesmo valor é coincidência.
+  assert.equal(app.run(`importing.person="p2";importPlan(importing).find(r=>r.description==="Vivo").reason`),"");
+  app.run(`importing.person="p1"`);
   assert.equal(app.run(`importing.picked.set(r.key,true);importPlan(importing).find(r=>r.description==="Vivo").on`),true);
 });
 

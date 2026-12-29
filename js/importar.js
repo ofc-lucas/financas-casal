@@ -70,8 +70,8 @@ function startImport(file, parsed) {
         ];
       }),
     ),
-    // Com o saldo de partida na planilha, dá para reconstruir o caminho do dinheiro. Sem ele, só o histórico é seguro.
-    settle: Object.keys(parsed.openings || {}).length ? "cash" : "history",
+    // Na planilha com compras de outras pessoas, os reembolsos não estão ligados às compras: histórico é mais seguro.
+    settle: parsed.format === "side" && Object.keys(parsed.openings).length ? "cash" : "history",
     opening: null,
     ignore: "",
     rest: false,
@@ -244,7 +244,9 @@ function markRepeated(rows, imp) {
     if (take(r, (x) => x.text === plain(finalDescription(r)))) r.reason = "repeated";
   });
   free.forEach((r) => {
-    const x = !r.reason && take(r, () => true);
+    // Só valor e mês iguais: entre pessoas diferentes, costuma ser coincidência.
+    const owner = matchByName(S.people, r.person || "")?.id || imp.person,
+      x = !r.reason && take(r, (x) => x.t.person === owner);
     if (x) {
       r.reason = "similar";
       r.like = x.t.description || "sem descrição";
@@ -365,6 +367,7 @@ function importChanges(imp, rows) {
         batch,
       };
     if (r.past && !cash) t.past = true;
+    if (r.planned !== undefined) t.planned = r.planned;
     if (r.kind === "income" || !r.card) t.account = matchByName(S.accounts, r.account || "")?.id || imp.account;
     if (r.kind === "expense") {
       t.cat = r.cat;
@@ -399,7 +402,14 @@ function importChanges(imp, rows) {
     changes.push(put("invoicePayments", { id: `${batch}-f${j}`, ...x, ...payment(onDay(x.my, c.dueDay), imp.person) }));
   });
   const opening = importOpening(imp, rows),
+    // Previsto do mês escrito na planilha. Se já há um definido, vale o que está no programa.
+    months = [...new Set(chosen.map((r) => r.my))].filter(
+      (my) => imp.plans?.[my] && !S.plans.some((p) => p.my === my && p.person === imp.person),
+    ),
     log = { id: batch, name: imp.file.slice(0, 120), date: today(), count: chosen.length };
+  months.forEach((my, j) =>
+    changes.push(put("plans", { id: `${batch}-m${j}`, my, person: imp.person, amount: imp.plans[my] })),
+  );
   if (opening) {
     const a = account(imp.account);
     changes.push(put("accounts", { ...a, opening: a.opening + opening }));
@@ -494,6 +504,10 @@ function importMoney(rows) {
   const imp = importing,
     cash = imp.settle === "cash",
     list = importBalances(importChanges(imp, rows)),
+    last = rows.filter((r) => r.on).reduce((m, r) => (r.my > m ? r.my : m), ""),
+    // Só dá para comparar com a planilha se o último mês já terminou e está todo pago.
+    expected = cash && last <= imp.paidUntil && last < monthOf(today()) ? imp.endings?.[last] : undefined,
+    after = list.find((x) => x.id === imp.account).after,
     others =
       cash && rows.some((r) => r.on && r.past && whoNames(r).some((n) => !imp.whoMap.get(plain(n)).startsWith("own")));
   return cardBox(
@@ -521,6 +535,13 @@ function importMoney(rows) {
         `<div class="row between" style="margin:8px 0"><span>${esc(an(x.id))}: saldo de hoje</span><span>${money(x.before)} → <strong class="${x.after < 0 ? "bad" : "good"}">${money(x.after)}</strong></span></div>`,
     )
     .join("")}
+  ${
+    expected === undefined
+      ? ""
+      : Math.abs(expected - after) <= 5
+        ? `<p class="good">✅ Bate com o saldo da planilha no fim de ${esc(labelMY(last))}: ${money(expected)}.</p>`
+        : `<p class="warn">⚠️ Na planilha, o saldo no fim de ${esc(labelMY(last))} é ${money(expected)}. A diferença pode vir de linhas desmarcadas ou do que a conta já tinha.</p>`
+  }
   ${others ? `<p class="warn">As compras de outras pessoas entram como dinheiro a receber. Registre os recebimentos ou use a opção de histórico.</p>` : ""}`,
   );
 }
@@ -567,7 +588,7 @@ function importReview() {
     past = on.filter((r) => r.past),
     months = [...new Set(imp.rows.map((r) => rowDates(r, imp).my))].sort(),
     monthOptions = (value, first) => simpleOptions([["", first], ...months.map((m) => [m, labelMY(m)])], value),
-    wrong = imp.checks.filter((c) => Math.abs(c.got - c.expected) > 1),
+    wrong = imp.checks.filter((c) => Math.abs(c.got - c.expected) > 5),
     waiting = rows.filter((r) => r.reason).length,
     select = (name, label, html) => selectField(name, label, html, `onchange="setImport('${name}',this.value)"`);
   return `${cardBox(
@@ -718,6 +739,7 @@ function undoImport(batch) {
       [
         ...deleteTransactions(targets, payments),
         ...payments.map((p) => del("invoicePayments", p.id)),
+        ...S.plans.filter((p) => p.id.startsWith(batch + "-m")).map((p) => del("plans", p.id)),
         ...(a ? [put("accounts", { ...a, opening: a.opening - log.opening })] : []),
         del("imports", batch),
       ],
