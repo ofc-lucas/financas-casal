@@ -2,13 +2,13 @@
 /* Previsão de saldo e telas de consulta: Dashboard, calendário, relatório e exportação CSV. */
 
 /* Página inicial: saldo de hoje, o que falta pagar e o que deve sobrar. */
-function forecastCards() {
-  const f = cashForecast(ui.month),
+function forecastCards(pid = "") {
+  const f = cashForecast(ui.month, pid),
     tone = (v) => (v < 0 ? "bad" : "good"),
     notes = [];
   if (f.transfers)
     notes.push(
-      `A sobra já considera <strong>${money(Math.abs(f.transfers))}</strong> em transferências agendadas ${f.transfers < 0 ? "para" : "vindas de"} dinheiro guardado.`,
+      `A sobra já considera <strong>${money(Math.abs(f.transfers))}</strong> em transferências agendadas ${f.transfers < 0 ? "para" : "vindas de"} ${pid ? "outras contas" : "dinheiro guardado"}.`,
     );
   if (f.income || f.owed) {
     const coming = [
@@ -25,9 +25,11 @@ function forecastCards() {
 
 /* Fechamento do mês em três partes: o valor que ficou, uma frase de contexto e a conta que leva até ele.
    Histórico não passa pelas contas: se o mês só tem isso, a conta mostrada é receitas menos gastos. */
-function closingBox(my) {
-  const c = monthClosing(my),
-    later = paidLater(my),
+function closingBox(my, pid = "") {
+  const c = monthClosing(my, pid),
+    later = paidLater(my, pid),
+    // Na visão individual, o dinheiro também pode ir para a conta da outra pessoa.
+    [sent, received] = pid ? ["Transferido", "Recebido por transferência"] : ["Guardado", "Retirado do guardado"],
     history = c.pastIncome || c.pastExpenses,
     onlyHistory = history && !c.cashIn && !c.cashOut && !c.moved,
     left = onlyHistory ? c.result : c.end - c.toPay,
@@ -49,7 +51,7 @@ function closingBox(my) {
         ["", "Saldo anterior", c.start],
         ["+", "Entrou", c.cashIn],
         ["−", "Saiu", c.cashOut],
-        ...(c.moved ? [c.moved < 0 ? ["−", "Guardado", -c.moved] : ["+", "Retirado do guardado", c.moved]] : []),
+        ...(c.moved ? [c.moved < 0 ? ["−", sent, -c.moved] : ["+", received, c.moved]] : []),
         ...(c.toPay ? [["−", "Falta pagar", c.toPay]] : []),
       ];
   return cardBox(
@@ -65,73 +67,82 @@ function closingBox(my) {
     .join("")}</dl>
   ${onlyHistory ? "" : `<p class="muted closing-note">Só neste mês, sem o saldo anterior, ${result}.</p>`}
   ${history ? `<div class="note"><strong>O saldo das contas não inclui o histórico importado:</strong> ${money(c.pastIncome)} de receitas e ${money(c.pastExpenses)} de gastos.<br>Para incluir, desfaça a importação e importe de novo com a opção “Sim, lançar entradas e saídas nas contas”.</div>` : ""}
-  ${later.length ? `<div class="note"><strong>${money(sum(later))} deste mês constam como pagos em outro mês.</strong> Por isso não aparecem em “Saiu”.<br><button class="no-print" style="margin-top:8px" onclick="fixPaymentDates('${my}')">Corrigir datas</button></div>` : ""}`,
+  ${later.length ? `<div class="note"><strong>${money(sum(later))} deste mês constam como pagos em outro mês.</strong> Por isso não aparecem em “Saiu”.<br><button class="no-print" style="margin-top:8px" onclick="fixPaymentDates('${my}','${pid}')">Corrigir datas</button></div>` : ""}`,
   );
 }
 
 function viewDashboard() {
   const my = ui.month,
-    expenses = spentIn(my),
-    cash = realCash(my),
-    income = sum(S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === my));
+    pid = viewPerson(),
+    mine = ofPerson(pid),
+    earned = (m) => sum(S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === m).filter(mine)),
+    couple = spentIn(my),
+    expenses = couple.filter(mine),
+    cash = realCash(my).filter((e) => mine(account(e.account))),
+    income = earned(my);
   const out = -sum(
     cash.filter((e) => e.delta < 0),
     (e) => e.delta,
   );
-  const obs = obligations(my),
-    earlier = overdueBefore(my),
+  const obs = obligations(my).filter(mine),
+    earlier = overdueBefore(my).filter(mine),
     late = [...earlier, ...obs.filter((o) => o.status === "overdue")];
   const categories = S.categories
-    .map((c) => ({ label: c.name, a: spentOn(c.id, expenses), b: c.budget }))
+    .map((c) => ({ label: c.name, a: spentOn(c.id, expenses), b: pid ? spentOn(c.id, couple) : c.budget }))
     .filter((r) => r.a || r.b);
   const history = Array.from({ length: 6 }, (_, j) => {
     const m = addMonth(my, j - 5);
     return {
       label: m.slice(5),
-      a: sum(spentIn(m)),
-      b: sum(S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === m)),
+      a: sum(spentIn(m).filter(mine)),
+      b: earned(m),
     };
   });
-  return `<div class="note">📅 ${esc(labelMY(my))}. Gastos seguem a competência dos lançamentos; fluxo de caixa segue a data efetiva dos pagamentos. Transferências não são despesas.</div>
+  return `${personFilter()}<div class="note">📅 ${esc(labelMY(my))}. Gastos seguem a competência dos lançamentos; fluxo de caixa segue a data efetiva dos pagamentos. Transferências não são despesas.</div>
   ${late.length ? `<div class="card warn"><strong>⚠️ ${late.length} obrigação(ões) vencida(s): ${money(sum(late))}</strong></div>` : ""}
   ${earlier.length ? cardBox("Vencidas de meses anteriores", obligationTable(earlier)) : ""}
-  ${closingBox(my)}
-  ${planBox(my)}
+  ${closingBox(my, pid)}
+  ${planBox(my, false, pid)}
   <div class="grid g4">${kpi("Gastos por competência", money(sum(expenses)))}${kpi("Receitas do mês", money(income), "good")}${kpi("Saídas efetivas do mês", money(out), "bad")}${kpi("Ainda a pagar no período", money(sum(obs)), "warn")}</div>
   <div class="grid g2">
   ${cardBox(
     "Contas financeiras — saldo no fim do período",
     dailyAccounts()
+      .filter(mine)
       .map(
         (a) =>
           `<div class="row between"><span>${esc(a.name)} · ${esc(pn(a.person))}</span><strong class="${balance(a.id, onDay(my, 31)) < 0 ? "bad" : "good"}">${money(balance(a.id, onDay(my, 31)))}</strong></div><hr style="border:0;border-top:1px solid var(--border)">`,
       )
-      .join("") || empty("Cadastre uma conta."),
+      .join("") || empty(pid ? "Nenhuma conta em nome desta pessoa." : "Cadastre uma conta."),
   )}
   ${cardBox("Obrigações do período", obligationTable(obs))}
   </div>
-  ${receivablesSummary()}
+  ${receivablesSummary(pid)}
   <div class="grid g2">${cardBox("Gastos e receitas — últimos seis meses", barChart(history, ["Gastos", "Receitas"], 420))}
-  ${cardBox("Gastos por categoria e orçamento", barChart(categories, ["Gastos", "Orçamento"], 420))}</div>
-  ${cardBox(
-    "Fluxo de caixa por pessoa",
-    `<div class="scroll"><table><thead><tr><th>Pessoa</th><th>Entradas</th><th>Saídas</th><th>Fluxo líquido</th></tr></thead><tbody>${S.people
-      .map((p) => {
-        const ev = cash.filter((e) => e.person === p.id);
-        return `<tr><td>${who(p)}</td><td>${money(
-          sum(
-            ev.filter((e) => e.delta > 0),
-            (e) => e.delta,
-          ),
-        )}</td><td>${money(
-          -sum(
-            ev.filter((e) => e.delta < 0),
-            (e) => e.delta,
-          ),
-        )}</td><td>${money(sum(ev, (e) => e.delta))}</td></tr>`;
-      })
-      .join("")}</tbody></table></div>`,
-  )}
+  ${pid ? cardBox("Gastos por categoria, comparados aos do casal", barChart(categories, [pn(pid), "Casal"], 420)) : cardBox("Gastos por categoria e orçamento", barChart(categories, ["Gastos", "Orçamento"], 420))}</div>
+  ${
+    pid
+      ? ""
+      : cardBox(
+          "Fluxo de caixa por pessoa",
+          `<div class="scroll"><table><thead><tr><th>Pessoa</th><th>Entradas</th><th>Saídas</th><th>Fluxo líquido</th></tr></thead><tbody>${S.people
+            .map((p) => {
+              const ev = cash.filter((e) => e.person === p.id);
+              return `<tr><td>${who(p)}</td><td>${money(
+                sum(
+                  ev.filter((e) => e.delta > 0),
+                  (e) => e.delta,
+                ),
+              )}</td><td>${money(
+                -sum(
+                  ev.filter((e) => e.delta < 0),
+                  (e) => e.delta,
+                ),
+              )}</td><td>${money(sum(ev, (e) => e.delta))}</td></tr>`;
+            })
+            .join("")}</tbody></table></div>`,
+        )
+  }
   <div class="row no-print"><button onclick="movement('income')">＋ Receita</button><button onclick="movement('expense')">＋ Despesa</button><button onclick="movement('transfer')">⇄ Transferência</button></div>`;
 }
 

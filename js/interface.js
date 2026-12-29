@@ -137,6 +137,23 @@ function cardBox(title, body, topic = title, icon = "") {
   return `<section class="card"><div class="titled">${icon}<h2>${esc(title)}</h2>${helpButton(title, helpFor(BOX_HELP, topic))}</div>${body}</section>`;
 }
 
+/* Pessoa analisada na página inicial e no Dashboard; vazio mostra o casal. */
+const viewPerson = () => (person(ui.person) ? ui.person : "");
+
+function personFilter() {
+  const now = viewPerson();
+  return `<div class="person-filter no-print" role="group" aria-label="De quem são os números">${[
+    { id: "", name: "👥 Juntos" },
+    ...S.people,
+  ]
+    .map(
+      (p) =>
+        `<button id="view-${p.id || "all"}" class="${p.id === now ? "primary" : ""}" aria-pressed="${p.id === now}" onclick="ui.person='${p.id}';render()">${p.avatar ? esc(p.avatar) + " " : ""}${esc(p.name)}</button>`,
+    )
+    .join("")}</div>
+  ${now ? `<div class="note">Só <strong>${esc(pn(now))}</strong>: contas e cartões em seu nome, e os gastos e receitas lançados para esta pessoa. A fatura inteira conta para o titular do cartão.</div>` : ""}`;
+}
+
 function empty(text) {
   return `<div class="empty">${esc(text)}</div>`;
 }

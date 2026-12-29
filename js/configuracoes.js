@@ -51,7 +51,7 @@ function editPerson(pid = "") {
 }
 
 function editAccount(aid = "", kind = "") {
-  const a = account(aid) || { name: "", opening: 0, person: S.people[0]?.id, kind },
+  const a = account(aid) || { name: "", opening: 0, person: viewPerson() || S.people[0]?.id, kind },
     old = account(aid),
     // Moeda tem campos próprios: o tipo só é escolhido no cadastro.
     kinds = Object.entries(ACCOUNT_KINDS).filter(([key]) => !old || (key === "currency") === (old.kind === "currency"));

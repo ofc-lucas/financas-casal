@@ -155,8 +155,10 @@ function debtorCard(d, rows, detailed) {
 }
 
 /* Resumo no Dashboard; só aparece quando há algo a receber. */
-function receivablesSummary() {
-  const open = receivables().filter((r) => r.open);
+function receivablesSummary(pid = "") {
+  const open = receivables()
+    .filter(ofPerson(pid))
+    .filter((r) => r.open);
   if (!open.length) return "";
   return cardBox(
     "A receber de outras pessoas",

@@ -659,8 +659,8 @@ function bulkPay() {
 }
 
 /* Corrige de uma vez a data de pagamentos já registrados no mês errado. */
-function fixPaymentDates(my) {
-  const list = paidLater(my);
+function fixPaymentDates(my, pid = "") {
+  const list = paidLater(my, pid);
   if (!list.length) return;
   modal(
     "Corrigir datas de pagamento",

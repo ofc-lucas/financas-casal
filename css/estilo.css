@@ -357,6 +357,17 @@ td.wrap {
   text-align: center;
   color: var(--muted);
 }
+/* Escolha entre o casal e uma pessoa */
+.person-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.person-filter button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 /* Página inicial */
 .home-total {
   display: block;

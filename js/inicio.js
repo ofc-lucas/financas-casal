@@ -23,7 +23,8 @@ const foreign = (n, code) => (n / 100).toLocaleString("pt-BR", { style: "currenc
 const moneyGroup = (a) => a.kind || (isReserve(a) ? "saved" : "");
 
 function viewHome() {
-  const list = S.accounts.map((a) => ({ ...a, group: moneyGroup(a), value: balance(a.id) })),
+  const pid = viewPerson(),
+    list = S.accounts.filter(ofPerson(pid)).map((a) => ({ ...a, group: moneyGroup(a), value: balance(a.id) })),
     total = sum(list, (a) => a.value),
     owners = S.people
       .map((p) => ({
@@ -34,15 +35,16 @@ function viewHome() {
         ),
       }))
       .filter((x) => x.value);
-  return `${cardBox(
-    "Todo o dinheiro de vocês hoje",
+  return `${personFilter()}${cardBox(
+    pid ? `Dinheiro de ${pn(pid)} hoje` : "Todo o dinheiro de vocês hoje",
     `<strong class="home-total ${total < 0 ? "bad" : "good"}">${money(total)}</strong>
   ${owners.length > 1 ? `<div class="home-owners">${owners.map((x) => `<div>${who(x.p)}<strong>${money(x.value)}</strong></div>`).join("")}</div>` : ""}`,
+    "Todo o dinheiro de vocês hoje",
   )}
-  ${forecastCards()}
+  ${forecastCards(pid)}
   ${cardBox(
     "Onde está o dinheiro",
-    `${MONEY_GROUPS.map(([key, title]) => {
+    `${list.length ? "" : empty("Nenhuma conta em nome desta pessoa.")}${MONEY_GROUPS.map(([key, title]) => {
       const items = list.filter((a) => a.group === key);
       return items.length
         ? `<h3 class="home-group"><span>${title}</span>${items.length > 1 ? `<span>${money(sum(items, (a) => a.value))}</span>` : ""}</h3>${items.map(placeRow).join("")}`
@@ -50,7 +52,7 @@ function viewHome() {
     }).join("")}
   <div class="row no-print" style="margin-top:16px"><button class="primary" onclick="editAccount()">＋ Lugar onde há dinheiro</button><button onclick="movement('transfer')">⇄ Transferência</button></div>`,
   )}
-  ${investmentPanel()}`;
+  ${investmentPanel(pid)}`;
 }
 
 function placeRow(a) {
@@ -73,8 +75,8 @@ const rateBR = (n) =>
 
 const signed = (n) => `<span class="${n < 0 ? "bad" : n ? "good" : ""}">${n > 0 ? "+ " : ""}${money(n)}</span>`;
 
-function investmentPanel() {
-  const all = S.accounts.filter((a) => a.kind === "investment"),
+function investmentPanel(pid = "") {
+  const all = S.accounts.filter(ofPerson(pid)).filter((a) => a.kind === "investment"),
     add = `<button class="primary" onclick="editAccount('','investment')">＋ Investimento</button>`;
   if (!all.length)
     return cardBox(

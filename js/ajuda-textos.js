@@ -81,6 +81,7 @@ const LESSONS = [
       "Escolha o tipo certo. Conta do dia a dia recebe e paga. Os outros tipos guardam dinheiro e ficam fora da previsão e do fechamento do mês.",
       "Para guardar ou investir, use “Colocar”. Para usar esse dinheiro, use “Retirar”: ele volta para uma conta do dia a dia.",
       "Uma vez por mês, em “Acompanhar investimentos”, clique em “Rendeu ou perdeu” e informe o resultado de cada um.",
+      "Para ver só o dinheiro de uma pessoa, clique no nome dela no alto da tela. “Juntos” volta a somar tudo.",
       "Tem dólares? Clique em “Atualizar cotação” para o valor em reais acompanhar o câmbio.",
     ],
     tips: [
@@ -101,6 +102,7 @@ const LESSONS = [
     goal: "Ver em poucos segundos como está o mês.",
     steps: [
       "Confira o mês no topo da página.",
+      "Escolha “Juntos” ou o nome de uma pessoa para ver os números do casal ou só os dela.",
       "Em “Fechamento do mês”, veja se o mês ficou positivo ou negativo.",
       "Olhe o aviso de contas vencidas, se aparecer, e resolva pelo botão “Pagar” ao lado de cada uma.",
       "Nos quatro números seguintes, compare quanto vocês gastaram, receberam e efetivamente pagaram, e quanto ainda falta pagar.",
@@ -466,7 +468,7 @@ const BOX_HELP = {
     "Soma das despesas com data neste mês, pagas ou não. Compras no cartão contam no mês da compra; as parceladas, uma parcela por mês. Em compras divididas, entra só a parte de vocês.",
   "Receitas do mês": "Soma das receitas com data neste mês. Transferências entre contas de vocês não entram.",
   "Fechamento do mês":
-    "O valor grande é o que fica nas contas no fim do mês: saldo anterior, mais o que entrou, menos o que saiu e o que ainda falta pagar deste mês. O que foi guardado ou investido também é descontado. Cada pagamento conta no mês em que foi feito. A frase abaixo compara só as receitas e os gastos do mês, sem o saldo anterior.",
+    "O valor grande é o que fica nas contas no fim do mês: saldo anterior, mais o que entrou, menos o que saiu e o que ainda falta pagar deste mês. O que foi guardado ou investido também é descontado. Na visão de uma pessoa, “Transferido” inclui o que foi para a conta da outra. Cada pagamento conta no mês em que foi feito. A frase abaixo compara só as receitas e os gastos do mês, sem o saldo anterior.",
   "Saídas efetivas do mês":
     "Dinheiro que saiu das contas neste mês, pela data em que cada pagamento foi feito. Inclui faturas pagas. Se você quitou uma conta antiga com a data de hoje, ela aparece no mês de hoje.",
   "Ainda a pagar no período": "Contas, despesas e faturas que vencem neste mês e ainda não foram pagas.",
@@ -477,6 +479,8 @@ const BOX_HELP = {
     "Compara, mês a mês, o que vocês gastaram com o que receberam. O número embaixo é o mês.",
   "Gastos por categoria e orçamento":
     "Para cada categoria, compara o gasto do mês com o limite planejado. Categorias sem gasto e sem orçamento não aparecem.",
+  "Gastos por categoria, comparados aos do casal":
+    "Para cada categoria, o gasto desta pessoa ao lado do gasto dos dois juntos no mês. O orçamento não aparece aqui porque é do casal.",
   "Fluxo de caixa por pessoa": "Quanto entrou e saiu das contas em nome de cada pessoa neste mês.",
   "Calendário do mês":
     "Cada quadro é um dia. Os botões são contas a pagar (vermelho: vencida). Os valores são dinheiro que entrou (verde) ou saiu (vermelho).",

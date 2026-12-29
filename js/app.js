@@ -35,6 +35,7 @@ const ui = {
   debtor: "",
   investment: "",
   voucher: "",
+  person: "",
   chat: [],
   busy: false,
   help: false,

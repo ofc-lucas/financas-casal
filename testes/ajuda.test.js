@@ -26,7 +26,7 @@ test("toda caixa e todo indicador têm explicação",()=>{
   var faltam=[],original=helpFor;helpFor=(t,titulo)=>{const x=original(t,titulo);if(t===BOX_HELP&&!x)faltam.push(titulo);return x};
   startImport("x",{format:"tabs",label:"",rows:[{kind:"expense",amount:1,my:"2026-01",day:1,description:"x",n:0,total:0,card:"V",who:"Ana",sheet:"",warn:""}],checks:[],skipped:[],cards:{}});
   Object.keys(pages).forEach(p=>go(p));
-  S.vouchers=[];go("vouchers")`);
+  S.vouchers=[];go("vouchers");ui.person="p1";go("home");go("dashboard")`);
   assert.equal(app.run(`faltam.join()`),"");
 });
 

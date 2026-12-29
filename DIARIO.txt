@@ -46,6 +46,11 @@ Página inicial e dinheiro guardado
 - Rendimento muda o valor do investimento, mas não é receita. Há um registro por investimento e mês.
 - A cotação é digitada: o app não busca na internet.
 
+Análise individual (página inicial e Dashboard)
+- Conta é do titular, gasto e receita são da pessoa do lançamento e a fatura inteira é do titular do cartão.
+- Cada item pertence a uma pessoa só: a soma das visões individuais dá a visão do casal.
+- O orçamento por categoria é do casal; na visão individual, a comparação é com o gasto dos dois.
+
 Vales e benefícios
 - Controle à parte: não entram no saldo, nos gastos, no orçamento nem no total da página inicial.
 
@@ -67,6 +72,9 @@ Importação de planilhas
 
 HISTÓRICO
 ---------
+29/12/2026 - Análise individual
+- Página inicial e Dashboard ganharam o filtro "Juntos" ou uma pessoa, que vale para as duas telas.
+
 29/12/2026 - Vales e benefícios
 - Tela nova para VR, VA e outros: saldo por cartão, depósitos, gastos, quem usou e extrato do mês.
 - Envio ao branch "melhorias" passou a ser feito a cada mudança, sem perguntar.

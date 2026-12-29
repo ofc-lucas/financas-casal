@@ -83,6 +83,10 @@ function status(t, totals = null) {
 const spentOn = (cid, expenses) => sum(expenses.filter((t) => t.cat === cid));
 
 /* Parte do casal em uma compra dividida com outras pessoas. */
+/* Filtro das telas por pessoa: vazio aceita todos. Cada item pertence a uma pessoa só, então as partes somam o total.
+   Conta é do titular; gasto e receita, da pessoa do lançamento; fatura, do titular do cartão. */
+const ofPerson = (pid) => (x) => !pid || x.person === pid;
+
 const ownPart = (t) => t.amount - sum(t.shares || []);
 
 /* Gastos do mês, só com a parte do casal: o que é de outras pessoas não conta como gasto. */
@@ -139,6 +143,7 @@ function receivables() {
         ...x,
         open: x.amount,
         tx: t.id,
+        person: t.card ? card(t.card)?.person : t.person,
         purchase: t.group || t.id,
         due: t.card ? onDay(transactionInvoice(t), card(t.card)?.dueDay || 1) : t.due || t.date,
         date: t.purchaseDate || t.date,
@@ -355,12 +360,13 @@ function realCash(my) {
 }
 
 /* Fechamento do mês: por lançamentos (o que foi gasto e recebido) e nas contas (o que entrou e saiu de fato). */
-function monthClosing(my) {
-  const daily = new Set(dailyAccounts().map((a) => a.id)),
+function monthClosing(my, pid = "") {
+  const accounts = dailyAccounts().filter(ofPerson(pid)),
+    daily = new Set(accounts.map((a) => a.id)),
     cash = realCash(my).filter((e) => daily.has(e.account)),
-    earned = S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === my),
-    spent = spentIn(my),
-    end = (m) => sum(dailyAccounts(), (a) => balance(a.id, onDay(m, 31)));
+    earned = S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === my).filter(ofPerson(pid)),
+    spent = spentIn(my).filter(ofPerson(pid)),
+    end = (m) => sum(accounts, (a) => balance(a.id, onDay(m, 31)));
   return {
     income: sum(earned),
     expenses: sum(spent),
@@ -376,20 +382,21 @@ function monthClosing(my) {
       cash.filter((e) => e.delta < 0),
       (e) => e.delta,
     ),
-    // Transferências entre as contas do dia a dia se anulam: sobra o que foi guardado (negativo) ou retirado.
+    // Transferências entre as contas somadas aqui se anulam: sobra o que saiu delas (negativo) ou chegou de outras.
     moved: sum(
       monthCash(my).filter((e) => e.transfer && daily.has(e.account)),
       (e) => e.delta,
     ),
     end: end(my),
-    toPay: sum(obligations(my)),
+    toPay: sum(obligations(my).filter(ofPerson(pid))),
   };
 }
 
 /* O que vencia no mês e foi registrado como pago em um mês posterior. */
-function paidLater(my) {
-  const expenses = S.transactions
-      .filter((t) => t.payment && monthOf(t.due || t.date) === my && monthOf(t.payment.date) > my)
+function paidLater(my, pid = "") {
+  const mine = (p) => ofPerson(pid)(account(p.account)),
+    expenses = S.transactions
+      .filter((t) => t.payment && mine(t.payment) && monthOf(t.due || t.date) === my && monthOf(t.payment.date) > my)
       .map((t) => ({
         amount: t.amount,
         label: t.description || "Despesa",
@@ -398,7 +405,7 @@ function paidLater(my) {
         move: (date) => put("transactions", { ...t, payment: { ...t.payment, date } }),
       })),
     invoices = S.invoicePayments
-      .filter((p) => p.my === my && monthOf(p.date) > my)
+      .filter((p) => p.my === my && monthOf(p.date) > my && mine(p))
       .map((p) => ({
         amount: p.amount,
         label: "Fatura " + cn(p.card),
@@ -415,16 +422,18 @@ const isReserve = (a) => !!a.kind || !!a.reserve || S.goals.some((g) => g.accoun
 /* Quanto há hoje e quanto sobra depois de pagar tudo o que vence até o fim do mês escolhido.
    Mês passado usa o mês atual, porque o saldo de partida é sempre o de hoje.
    left só conta com dinheiro que já existe; expected soma o que ainda deve entrar. */
-function cashForecast(my) {
+function cashForecast(my, pid = "") {
   const now = today(),
     until = my > monthOf(now) ? my : monthOf(now),
     end = onDay(until, 31),
-    free = new Set(S.accounts.filter((a) => !isReserve(a)).map((a) => a.id)),
-    events = cashEvents(),
+    accounts = S.accounts.filter(ofPerson(pid)),
+    ids = new Set(accounts.map((a) => a.id)),
+    free = new Set(accounts.filter((a) => !isReserve(a)).map((a) => a.id)),
+    events = cashEvents().filter((e) => ids.has(e.account)),
     delta = (list) => sum(list, (e) => e.delta),
     opening = (reserve) =>
       sum(
-        S.accounts.filter((a) => free.has(a.id) !== reserve),
+        accounts.filter((a) => free.has(a.id) !== reserve),
         (a) => a.opening,
       );
   const past = events.filter((e) => e.date <= now),
@@ -432,12 +441,18 @@ function cashForecast(my) {
     next = events.filter((e) => e.date > now && e.date <= end && free.has(e.account));
   const balanceNow = opening(false) + delta(past.filter((e) => free.has(e.account))),
     reserved = opening(true) + delta(past.filter((e) => !free.has(e.account))),
-    toPay = sum(obligationsBetween("0000-01", until)) - delta(next.filter((e) => !e.transfer && e.delta < 0)),
+    toPay =
+      sum(obligationsBetween("0000-01", until).filter(ofPerson(pid))) -
+      delta(next.filter((e) => !e.transfer && e.delta < 0)),
     transfers = delta(next.filter((e) => e.transfer)),
     left = balanceNow - toPay + transfers,
-    income = delta(next.filter((e) => !e.transfer && e.delta > 0)) + sum(pendingIncomes(monthOf(now), until)),
+    income =
+      delta(next.filter((e) => !e.transfer && e.delta > 0)) +
+      sum(pendingIncomes(monthOf(now), until).filter(ofPerson(pid))),
     owed = sum(
-      receivables().filter((r) => r.due <= end),
+      receivables()
+        .filter(ofPerson(pid))
+        .filter((r) => r.due <= end),
       (r) => r.open,
     );
   return { end, balanceNow, reserved, toPay, transfers, left, income, owed, expected: left + income + owed };
@@ -494,6 +509,7 @@ function obligationsBetween(from, to) {
         amount: t.amount,
         due: t.due || t.date,
         status: status(t),
+        person: t.person,
         tx: t.id,
       });
   });
@@ -507,6 +523,7 @@ function obligationsBetween(from, to) {
           amount: b.amount,
           due: onDay(my, b.dueDay),
           status: onDay(my, b.dueDay) < today() ? "overdue" : "pending",
+          person: b.person,
           bill: b.id,
           my,
         });
@@ -520,6 +537,7 @@ function obligationsBetween(from, to) {
         amount: i.balance,
         due: i.due,
         status: invoiceStatus(i),
+        person: card(i.card)?.person,
         card: i.card,
         my: i.my,
       });

@@ -142,8 +142,8 @@ function receiveIncome(rid, my) {
 
 /* ---- Previsto × realizado ---- */
 
-function planBox(my, always = false) {
-  const rows = monthPlan(my),
+function planBox(my, always = false, pid = "") {
+  const rows = monthPlan(my).filter(ofPerson(pid)),
     planned = rows.filter((r) => r.planned !== null);
   if (!planned.length && !always) return "";
   const compare = (a, b) => {
