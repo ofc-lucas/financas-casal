@@ -330,12 +330,30 @@ function invoice(cid,my){
   return{card:cid,my,items,total,paid,balance:Math.max(0,total-paid),payments,due:onDay(my,c?.dueDay||1)};
 }
 function invoiceStatus(i){return !i.total?"empty":i.balance===0?"paid":i.due<today()?"overdue":"pending"}
-function status(t){
+/* Totais de todas as faturas em uma única passagem. Para consultar muitas de uma vez, é bem mais rápido que invoice(). */
+function invoiceTotals(){
+  const map=new Map();
+  const at=(cid,my)=>{
+    const key=invoiceKey(cid,my);
+    if(!map.has(key))map.set(key,{card:cid,my,total:0,paid:0,balance:0,due:onDay(my,card(cid)?.dueDay||1)});
+    return map.get(key);
+  };
+  S.transactions.forEach(t=>{if(t.kind==="expense"&&t.card)at(t.card,transactionInvoice(t)).total+=t.amount});
+  S.invoicePayments.forEach(p=>{at(p.card,p.my).paid+=p.amount});
+  map.forEach(i=>{i.balance=Math.max(0,i.total-i.paid)});
+  return map;
+}
+/* Em listas, passe totals=invoiceTotals() para não recalcular a fatura a cada linha. */
+function status(t,totals=null){
   if(t.kind!=="expense")return t.date>today()?"pending":"paid";
-  if(t.card)return invoiceStatus(invoice(t.card,transactionInvoice(t)));
+  if(t.card){
+    const my=transactionInvoice(t);
+    return invoiceStatus(totals?.get(invoiceKey(t.card,my))||invoice(t.card,my));
+  }
   if(t.payment)return"paid";
   return(t.due||t.date)<today()?"overdue":"pending";
 }
+const spentOn=(cid,expenses)=>sum(expenses.filter(t=>t.cat===cid));
 function spentIn(my){return S.transactions.filter(t=>t.kind==="expense"&&monthOf(t.date)===my)}
 function cashEvents(){
   const events=[];
@@ -354,7 +372,7 @@ function balance(a,until=today()){return(account(a)?.opening||0)+sum(cashEvents(
 function monthCash(my){return cashEvents().filter(e=>monthOf(e.date)===my)}
 /* Entradas e saídas reais: mover dinheiro entre contas próprias não conta. */
 function realCash(my){return monthCash(my).filter(e=>!e.transfer)}
-function availableCard(cid){const c=card(cid);const months=[...new Set(S.transactions.filter(t=>t.card===cid).map(transactionInvoice))];return(c?.limit||0)-sum(months,my=>invoice(cid,my).balance)}
+function availableCard(cid){return (card(cid)?.limit||0)-sum([...invoiceTotals().values()].filter(i=>i.card===cid),i=>i.balance)}
 function recurrenceStep(rec){return {monthly:1,quarterly:3,annual:12,once:0}[rec]??1}
 function activeBill(b,my){
   if(!b.active||my<b.start||(b.end&&my>b.end))return false;
@@ -372,14 +390,11 @@ function billOccurrenceStatus(b,my){
 }
 /* Pendências com vencimento entre dois meses, inclusive. */
 function obligationsBetween(from,to){
-  const inRange=my=>my>=from&&my<=to,rows=[],registered=new Set(),invoices=new Map();
+  const inRange=my=>my>=from&&my<=to,rows=[],registered=new Set();
   S.transactions.forEach(t=>{
     if(t.billId)registered.add(t.billId+"|"+t.billMY);
     if(t.kind!=="expense")return;
-    if(t.card){
-      const my=transactionInvoice(t),key=invoiceKey(t.card,my);
-      if(inRange(my))invoices.set(key,{card:t.card,my,total:(invoices.get(key)?.total||0)+t.amount});
-    }else if(!t.payment&&inRange(monthOf(t.due||t.date)))rows.push({label:t.description||"Despesa",amount:t.amount,due:t.due||t.date,status:status(t),tx:t.id});
+    if(!t.card&&!t.payment&&inRange(monthOf(t.due||t.date)))rows.push({label:t.description||"Despesa",amount:t.amount,due:t.due||t.date,status:status(t),tx:t.id});
   });
   S.bills.forEach(b=>{
     const step=recurrenceStep(b.recurrence),last=b.end&&b.end<to?b.end:to;
@@ -388,11 +403,8 @@ function obligationsBetween(from,to){
       if(!step)break;
     }
   });
-  S.invoicePayments.forEach(p=>{const i=invoices.get(invoiceKey(p.card,p.my));if(i)i.total-=p.amount});
-  invoices.forEach(i=>{
-    if(i.total<=0)return;
-    const due=onDay(i.my,card(i.card).dueDay);
-    rows.push({label:"Fatura "+cn(i.card),amount:i.total,due,status:due<today()?"overdue":"pending",card:i.card,my:i.my});
+  invoiceTotals().forEach(i=>{
+    if(inRange(i.my)&&i.balance>0)rows.push({label:"Fatura "+cn(i.card),amount:i.balance,due:i.due,status:invoiceStatus(i),card:i.card,my:i.my});
   });
   return rows.sort((a,b)=>a.due.localeCompare(b.due));
 }
@@ -451,7 +463,7 @@ function viewDashboard(){
   const my=ui.month,expenses=spentIn(my),cash=realCash(my),income=sum(S.transactions.filter(t=>t.kind==="income"&&monthOf(t.date)===my));
   const out=-sum(cash.filter(e=>e.delta<0),e=>e.delta);
   const obs=obligations(my),earlier=overdueBefore(my),late=[...earlier,...obs.filter(o=>o.status==="overdue")];
-  const categories=S.categories.map(c=>({label:c.name,a:sum(expenses.filter(t=>t.cat===c.id)),b:c.budget})).filter(r=>r.a||r.b);
+  const categories=S.categories.map(c=>({label:c.name,a:spentOn(c.id,expenses),b:c.budget})).filter(r=>r.a||r.b);
   const history=Array.from({length:6},(_,j)=>{const m=addMonth(my,j-5);return{label:m.slice(5),a:sum(spentIn(m)),b:sum(S.transactions.filter(t=>t.kind==="income"&&monthOf(t.date)===m))}});
   return `<div class="note">📅 ${esc(labelMY(my))}. Gastos seguem a competência dos lançamentos; fluxo de caixa segue a data efetiva dos pagamentos. Transferências não são despesas.</div>
   ${late.length?`<div class="card warn"><strong>⚠️ ${late.length} obrigação(ões) vencida(s): ${money(sum(late))}</strong></div>`:""}
@@ -472,6 +484,7 @@ function obligationTable(rows){
 
 /* Movimentações, filtros estáveis, seleção em lote e paginação. */
 function filteredTransactions(){
+  const totals=ui.filters.status?invoiceTotals():null;
   const f=ui.filters,q=f.q.toLocaleLowerCase("pt-BR"),my=f.month==="current"?ui.month:f.month;
   return S.transactions.filter(t=>{
     if(my&&monthOf(t.date)!==my)return false;
@@ -480,7 +493,7 @@ function filteredTransactions(){
     if(f.account&&![t.account,t.from,t.to,t.payment?.account].includes(f.account))return false;
     if(f.card&&t.card!==f.card)return false;
     if(f.cat&&t.cat!==f.cat)return false;
-    if(f.status&&status(t)!==f.status)return false;
+    if(f.status&&status(t,totals)!==f.status)return false;
     if(q&&!`${t.description||""} ${pn(t.person)} ${an(t.account)} ${t.card?cn(t.card):""} ${catn(t.cat)}`.toLocaleLowerCase("pt-BR").includes(q))return false;
     return true;
   }).sort((a,b)=>{
@@ -536,8 +549,8 @@ function transactionResults(){
   const pagesN=Math.max(1,Math.ceil(rows.length/ui.pageSize));
   ui.pageNo=Math.min(ui.pageNo,pagesN);
   const display=rows.slice((ui.pageNo-1)*ui.pageSize,ui.pageNo*ui.pageSize);
-  const expenses=rows.filter(t=>t.kind==="expense");
-  return `<div class="grid g4">${kpi("Resultados",rows.length)}${kpi("Despesas filtradas",money(sum(expenses)))}${kpi("Despesas liquidadas",money(sum(expenses.filter(t=>status(t)==="paid"))),"good")}${kpi("Receitas filtradas",money(sum(rows.filter(t=>t.kind==="income"))),"good")}</div>
+  const expenses=rows.filter(t=>t.kind==="expense"),totals=invoiceTotals();
+  return `<div class="grid g4">${kpi("Resultados",rows.length)}${kpi("Despesas filtradas",money(sum(expenses)))}${kpi("Despesas liquidadas",money(sum(expenses.filter(t=>status(t,totals)==="paid"))),"good")}${kpi("Receitas filtradas",money(sum(rows.filter(t=>t.kind==="income"))),"good")}</div>
   <section class="card">
   <div class="scroll"><table class="stack moves"><thead><tr>
   <th class="keep"><input type="checkbox" aria-label="Selecionar página" onchange="selectPage(this.checked)"></th>
@@ -554,7 +567,7 @@ function transactionResults(){
   ${t.card?`<br><small class="muted">Fatura ${monthBR(transactionInvoice(t))}</small>`:""}
   ${t.payment?`<br><small class="good">Pago: ${dateBR(t.payment.date)} · ${esc(an(t.payment.account))}</small>`:""}</td>
   <td class="m-cat ${t.cat?"":"m-none"}">${t.cat?esc(catn(t.cat)):"—"}</td><td class="wrap m-desc">${esc(t.description||"—")}</td>
-  <td class="m-inst ${t.group?"":"m-none"}">${t.group?`${t.installN}/${t.installTotal}`:"—"}</td><td class="m-value">${money(t.amount)}</td><td class="m-status">${badge(status(t),t.kind)}</td>
+  <td class="m-inst ${t.group?"":"m-none"}">${t.group?`${t.installN}/${t.installTotal}`:"—"}</td><td class="m-value">${money(t.amount)}</td><td class="m-status">${badge(status(t,totals),t.kind)}</td>
   <td class="m-actions"><div class="actions">${t.kind==="expense"&&!t.card?(t.payment?`<button onclick="undoExpense('${t.id}')">Desfazer pagamento</button>`:`<button onclick="payExpense('${t.id}')">Pagar</button>`):t.card?`<button onclick="ui.card='${t.card}';ui.month='${transactionInvoice(t)}';go('cards')">Fatura</button>`:""}
   <button onclick="editMovement('${t.id}')">Editar</button><button class="danger" onclick="deleteMovement('${t.id}')">Excluir</button></div></td>
   </tr>`).join("")||`<tr><td colspan="11">${empty("Nenhum resultado. Os filtros continuam disponíveis.")}</td></tr>`}</tbody></table></div>
@@ -905,10 +918,10 @@ function viewBudget(){
   const expenses=spentIn(ui.month),total=sum(expenses),budget=sum(S.categories,c=>c.budget);
   return `<div class="grid g3">${kpi("Orçamento",money(budget))}${kpi("Gastos por competência",money(total))}${kpi("Disponível",money(budget-total),total>budget?"bad":"good")}</div>
   ${cardBox("Orçamento por categoria",S.categories.map(c=>{
-    const used=sum(expenses.filter(t=>t.cat===c.id)),pct=c.budget?used/c.budget*100:null,color=pct>100?"var(--bad)":pct>80?"var(--warn)":"var(--good)";
+    const used=spentOn(c.id,expenses),pct=c.budget?used/c.budget*100:null,color=pct>100?"var(--bad)":pct>80?"var(--warn)":"var(--good)";
     return `<div style="padding:12px 0;border-bottom:1px solid var(--border)"><div class="row between"><strong>${esc(c.name)}</strong><span>${money(used)} / ${money(c.budget)} <button class="no-print" onclick="editCategory('${c.id}')">Editar</button></span></div><div class="progress"><div style="width:${pct===null?(used?100:0):Math.min(100,pct)}%;background:${pct===null&&used?"var(--warn)":color}"></div></div><div class="row between small"><span class="${pct>100?"bad":""}">${pct===null?(used?"⚠️ Gasto sem orçamento":"Sem orçamento"):percent(pct)+" utilizado"}</span><span>${used>c.budget?"Excedido em "+money(used-c.budget):money(c.budget-used)+" restante"}</span></div></div>`;
   }).join(""))}
-  ${cardBox("Comparativo",barChart(S.categories.map(c=>({label:c.name,a:sum(expenses.filter(t=>t.cat===c.id)),b:c.budget})),["Gasto","Orçamento"]))}`;
+  ${cardBox("Comparativo",barChart(S.categories.map(c=>({label:c.name,a:spentOn(c.id,expenses),b:c.budget})),["Gasto","Orçamento"]))}`;
 }
 function projectCost(p,my){
   if(!p.enabled||["cancelled","completed"].includes(p.status)||my<monthOf(p.start))return 0;
@@ -1121,7 +1134,7 @@ Período: ${monthBR(ui.month)}. Hoje: ${dateBR(today())}.
 Gastos por competência: ${money(sum(expenses))}.
 Entradas efetivas: ${money(sum(cash.filter(e=>e.delta>0),e=>e.delta))}.
 Saídas efetivas: ${money(-sum(cash.filter(e=>e.delta<0),e=>e.delta))}.
-Categorias (gasto / orçamento): ${S.categories.map(c=>`${c.name}: ${money(sum(expenses.filter(t=>t.cat===c.id)))}/${money(c.budget)}`).join("; ")}.
+Categorias (gasto / orçamento): ${S.categories.map(c=>`${c.name}: ${money(spentOn(c.id,expenses))}/${money(c.budget)}`).join("; ")}.
 Obrigações pendentes: ${obligations(ui.month).map(o=>`${o.label}: ${money(o.amount)} vence ${dateBR(o.due)}`).join("; ")}.
 Metas: ${S.goals.map(g=>`${g.name}: ${money(goalCurrent(g))}/${money(g.target)}`).join("; ")}.
 Dados são resumos. Não há acesso a extratos bancários externos.`;
@@ -1168,7 +1181,7 @@ function viewReport(){
   const my=ui.month,expenses=spentIn(my),real=realCash(my);
   return `<div class="row between no-print" style="margin-bottom:14px"><span>Relatório ${esc(labelMY(my))}</span><div class="row"><button onclick="window.print()">Imprimir / PDF</button><button onclick="exportCSV(false)">CSV</button></div></div>
   <div class="grid g4">${kpi("Gastos por competência",money(sum(expenses)))}${kpi("Entradas de caixa",money(sum(real.filter(e=>e.delta>0),e=>e.delta)))}${kpi("Saídas de caixa",money(-sum(real.filter(e=>e.delta<0),e=>e.delta)))}${kpi("Fluxo líquido",money(sum(real,e=>e.delta)))}</div>
-  ${cardBox("Competência por categoria",`<div class="scroll"><table><thead><tr><th>Categoria</th><th>Gasto</th><th>Orçamento</th><th>Utilização</th></tr></thead><tbody>${S.categories.map(c=>{const used=sum(expenses.filter(t=>t.cat===c.id));return `<tr><td>${esc(c.name)}</td><td>${money(used)}</td><td>${money(c.budget)}</td><td>${c.budget?percent(used/c.budget*100):used?"Sem orçamento":"—"}</td></tr>`}).join("")}</tbody></table></div>`)}
+  ${cardBox("Competência por categoria",`<div class="scroll"><table><thead><tr><th>Categoria</th><th>Gasto</th><th>Orçamento</th><th>Utilização</th></tr></thead><tbody>${S.categories.map(c=>{const used=spentOn(c.id,expenses);return `<tr><td>${esc(c.name)}</td><td>${money(used)}</td><td>${money(c.budget)}</td><td>${c.budget?percent(used/c.budget*100):used?"Sem orçamento":"—"}</td></tr>`}).join("")}</tbody></table></div>`)}
   ${cardBox("Fluxo efetivo — inclui pagamentos de fatura sem duplicar compras",`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Pessoa</th><th>Valor</th></tr></thead><tbody>${real.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<tr><td>${dateBR(e.date)}</td><td class="wrap">${esc(e.label)}</td><td>${esc(an(e.account))}</td><td>${esc(pn(e.person))}</td><td class="${e.delta<0?"bad":"good"}">${money(e.delta)}</td></tr>`).join("")}</tbody></table></div>`)}
   ${cardBox("Pendências do período",obligationTable(obligations(my)))}
   <p class="small muted">Gerado em ${new Date().toLocaleString("pt-BR")} · Finanças Pro 5. Valores em centavos inteiros.</p>`;
@@ -1184,7 +1197,8 @@ function csvCell(v){
 function exportCSV(filtered){
   const rows=filtered?filteredTransactions():S.transactions;
   const header=["ID","Tipo","Competência","Descrição","Pessoa","Categoria","Conta","Cartão","Fatura","Valor","Parcela","Status","Data pagamento","Conta pagamento","Quem pagou","Conta origem","Conta destino"];
-  const data=rows.map(t=>[t.id,t.kind,t.date,t.description,pn(t.person),t.cat?catn(t.cat):"",t.account?an(t.account):"",t.card?cn(t.card):"",t.card?transactionInvoice(t):"",amtInput(t.amount),t.group?`${t.installN}/${t.installTotal}`:"",status(t),t.payment?.date||"",t.payment?an(t.payment.account):"",t.payment?pn(t.payment.person):"",t.from?an(t.from):"",t.to?an(t.to):""]);
+  const totals=invoiceTotals();
+  const data=rows.map(t=>[t.id,t.kind,t.date,t.description,pn(t.person),t.cat?catn(t.cat):"",t.account?an(t.account):"",t.card?cn(t.card):"",t.card?transactionInvoice(t):"",amtInput(t.amount),t.group?`${t.installN}/${t.installTotal}`:"",status(t,totals),t.payment?.date||"",t.payment?an(t.payment.account):"",t.payment?pn(t.payment.person):"",t.from?an(t.from):"",t.to?an(t.to):""]);
   download("\uFEFF"+[header,...data].map(r=>r.map(csvCell).join(";")).join("\r\n"),`financas_${filtered?"filtrado":"completo"}_${today()}.csv`,"text/csv;charset=utf-8");
 }
 function exportJSON(){
