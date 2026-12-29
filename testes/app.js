@@ -9,7 +9,7 @@ function abrirApp(respostaConfirm=true){
   const ctx=vm.createContext({console,crypto:globalThis.crypto,URL,setTimeout(){},clearTimeout(){},confirm:()=>respostaConfirm,
     localStorage:{getItem:k=>guardado.get(k)??null,setItem:(k,v)=>guardado.set(k,v)},
     window:{addEventListener(){}},
-    document:{documentElement:{outerHTML:""},body:el(),createElement:el,querySelector:s=>els[s]??=el(),querySelectorAll:()=>[]}});
+    document:{documentElement:{outerHTML:""},body:el(),createElement:el,addEventListener(){},querySelector:s=>els[s]??=el(),querySelectorAll:()=>[]}});
   const run=code=>vm.runInContext(code,ctx);
   // Data fixa: 28/12/2026, para o resultado não depender do dia em que o teste roda.
   run(`globalThis.Date=class extends Date{constructor(...a){a.length?super(...a):super(2026,11,28,12)}}`);

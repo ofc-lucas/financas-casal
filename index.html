@@ -7,27 +7,31 @@
 <title>Finanças Pro 5</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--text)}
-:root{--bg:#f1f5f9;--card:#fff;--text:#172033;--muted:#64748b;--border:#dbe3ef;--primary:#4f46e5;--good:#059669;--bad:#dc2626;--warn:#b45309}
-body.dark{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#a5b4c8;--border:#334155}
+:root{--bg:#f1f5f9;--card:#fff;--text:#172033;--muted:#56657a;--border:#dbe3ef;--primary:#4f46e5;--good:#047857;--bad:#b91c1c;--warn:#92400e;--control:#7c8ba1;--focus:#4338ca;--bar1:#4f46e5;--bar2:#059669;color-scheme:light}
+body.dark{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#a5b4c8;--border:#334155;--good:#34d399;--bad:#fca5a5;--warn:#fbbf24;--control:#7f91aa;--focus:#a5b4fc;--bar1:#818cf8;--bar2:#34d399;color-scheme:dark}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}aside :focus-visible{outline-color:white}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;top:-60px;left:10px;z-index:200;background:var(--card);color:var(--text);padding:12px;border-radius:8px}.skip:focus{top:10px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--border);border-radius:8px;padding:8px 12px;background:var(--card);color:var(--text)}
 button:hover{border-color:var(--primary)}button:disabled{opacity:.5;cursor:not-allowed}
 .primary{background:var(--primary);color:white;border-color:var(--primary)}.danger{color:var(--bad)}.success{color:var(--good)}
-input,select,textarea{width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text)}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--control);border-radius:8px;background:var(--card);color:var(--text)}
 input[type=checkbox]{width:auto}textarea{resize:vertical;min-height:80px}label{display:block;font-size:12px;font-weight:650;margin:0 0 5px}
 aside{position:fixed;width:230px;height:100dvh;overflow:auto;background:#1e1b4b;color:#c7d2fe;padding:18px 10px;z-index:20}
-aside h1{font-size:18px;color:white;padding:0 10px}aside small{display:block;padding:0 10px 14px}nav button{display:block;width:100%;text-align:left;background:transparent;color:inherit;border:0;margin:3px 0}nav button.active{background:#4f46e5;color:white}
+.brand{font-size:18px;font-weight:700;color:white;padding:0 10px;margin:12px 0}aside small{display:block;padding:0 10px 14px}nav button{display:block;width:100%;text-align:left;background:transparent;color:inherit;border:0;margin:3px 0}nav button.active{background:#4f46e5;color:white}
 main{margin-left:230px;min-height:100vh}header{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;gap:10px;align-items:center;justify-content:space-between}
-header h2{font-size:17px;margin:0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.grow{flex:1}.muted{color:var(--muted)}.small{font-size:12px}.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+header h1{font-size:17px;margin:0;outline-offset:4px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.grow{flex:1}.muted{color:var(--muted)}.small{font-size:12px}.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 #content{padding:20px;max-width:1700px;margin:auto}.grid{display:grid;gap:14px;margin-bottom:16px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}.grid>.card{margin:0;min-width:0}
-.card h3{font-size:15px;margin:0 0 12px}.kpi strong{font-size:23px;display:block;overflow-wrap:anywhere}.kpi span{color:var(--muted);font-size:12px}
+.card h2{font-size:15px;margin:0 0 12px}.card h3,dialog h3{font-size:14px;margin:14px 0 8px}.big{font-size:21px;font-weight:700;margin:14px 0}.kpi strong{font-size:23px;display:block;overflow-wrap:anywhere}.kpi span{color:var(--muted);font-size:12px}
 .scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;border-bottom:1px solid var(--border);padding:10px;white-space:nowrap}th{background:var(--card);position:sticky;top:0;color:var(--muted)}tbody tr:hover{background:var(--bg)}
 td.wrap{white-space:normal;min-width:150px;max-width:320px}.badge{display:inline-block;padding:3px 8px;border-radius:20px;background:var(--bg);font-size:11px}.badge.paid{color:var(--good)}.badge.overdue{color:var(--bad)}.badge.pending{color:var(--warn)}
-.progress{height:9px;background:var(--border);border-radius:8px;overflow:hidden;margin:8px 0}.progress div{height:100%;background:var(--primary)}
+.progress{height:9px;background:var(--border);border-radius:8px;overflow:hidden;margin:8px 0}.progress div{height:100%;background:var(--bar1)}.swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 .filters{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:8px;margin-bottom:14px}.actions{display:flex;gap:5px}.actions button{padding:5px 8px;font-size:12px}
 .note{background:var(--bg);padding:10px;border-radius:8px;font-size:12px;line-height:1.6;margin-bottom:12px}.empty{padding:30px;text-align:center;color:var(--muted)}
 dialog{border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);width:min(720px,95vw);max-height:92dvh;padding:0;box-shadow:0 20px 80px #0005}
-dialog::backdrop{background:#0008}dialog h3{margin:0}dialog .head,dialog .foot{padding:14px 18px;display:flex;justify-content:space-between;gap:8px;background:var(--card)}dialog .head{border-bottom:1px solid var(--border)}dialog .foot{border-top:1px solid var(--border);justify-content:flex-end}dialog .body{padding:18px}dialog .head,dialog .foot{position:sticky;z-index:1}dialog .head{top:0}dialog .foot{bottom:0;flex-wrap:wrap}#modalError{flex:1 1 100%;margin:0;font-weight:600}#modalError:empty{display:none}
+dialog::backdrop{background:#0008}dialog h2{margin:0;font-size:17px}dialog .head,dialog .foot{padding:14px 18px;display:flex;justify-content:space-between;gap:8px;background:var(--card)}dialog .head{border-bottom:1px solid var(--border)}dialog .foot{border-top:1px solid var(--border);justify-content:flex-end}dialog .body{padding:18px}dialog .head,dialog .foot{position:sticky;z-index:1}dialog .head{top:0}dialog .foot{bottom:0;flex-wrap:wrap}#modalError{flex:1 1 100%;margin:0;font-weight:600}#modalError:empty{display:none}
 .field{margin-bottom:12px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.formgrid .full{grid-column:1/-1}
 .toast{position:fixed;bottom:20px;right:20px;max-width:min(480px,90vw);background:var(--text);color:var(--card);padding:12px 18px;border-radius:10px;z-index:100;box-shadow:0 5px 30px #0003}
 .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.day{padding:8px;border:1px solid var(--border);border-radius:8px;min-height:90px;font-size:11px}.day b{display:block;margin-bottom:6px}.day.today{border:2px solid var(--primary)}.day button{font-size:10px;padding:3px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
@@ -39,10 +43,10 @@ body.blocked aside,body.blocked header{display:none}body.blocked main{margin:0}
 .only-mobile{display:none}
 /* Celular: "screen" evita que estas regras alterem a impressão. */
 @media screen and (max-width:760px){
-aside{transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}aside.open{transform:none;visibility:visible;box-shadow:10px 0 60px #0008}
+aside{transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}aside.open{transform:none;visibility:visible;transition:transform .2s;box-shadow:10px 0 60px #0008}
 #menuShade.open{display:block;position:fixed;inset:0;z-index:19;background:#0006}
 main{margin:0}#menuBtn{display:block}#content{padding:12px}.only-mobile{display:inline}.hide-mobile{display:none!important}
-header{padding:8px 10px 6px;gap:6px;flex-wrap:wrap}header .row{display:contents}header button{padding:8px 12px}header #period{flex:1;width:auto;min-width:0}header h2{order:1;flex:1 1 100%;font-size:14px}
+header{padding:8px 10px 6px;gap:6px;flex-wrap:wrap}header .row{display:contents}header button{padding:8px 12px}header #period{flex:1;width:auto;min-width:0}header h1{order:1;flex:1 1 100%;font-size:14px}
 button,input,select,textarea{min-height:44px;font-size:16px}.actions button{min-height:40px;padding:8px 12px;font-size:14px}.actions{flex-wrap:wrap}
 input[type=checkbox]{width:22px;height:22px;min-height:0;vertical-align:middle}
 .g2,.g3{grid-template-columns:minmax(0,1fr)}.g4{gap:10px}.g4 .kpi{padding:12px}.g4 .kpi strong{font-size:17px}.formgrid{grid-template-columns:minmax(0,1fr)}
@@ -64,31 +68,33 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;vertical-align:middle}
 </style>
 </head>
 <body>
-<aside id="sidebar">
-<h1>💰 Finanças Pro 5</h1>
+<a class="skip" href="#content">Pular para o conteúdo</a>
+<div id="live" class="sr-only" role="status"></div>
+<aside id="sidebar" aria-label="Menu">
+<p class="brand">💰 Finanças Pro 5</p>
 <small>Compras, obrigações e caixa separados</small>
-<nav id="nav"></nav>
+<nav id="nav" aria-label="Telas"></nav>
 <button class="only-mobile" onclick="toggleDark()">◐ Alternar tema</button>
 </aside>
 <div id="menuShade" onclick="toggleMenu(false)"></div>
 <main>
 <header>
 <div class="row">
-<button id="menuBtn" onclick="toggleMenu(true)" aria-label="Abrir menu">☰</button>
-<h2 id="title"></h2>
+<button id="menuBtn" onclick="toggleMenu(true)" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+<h1 id="title" tabindex="-1"></h1>
 </div>
 <div class="row">
 <button onclick="changeMonth(-1)" aria-label="Mês anterior">‹</button>
 <input id="period" type="month" aria-label="Mês exibido" onchange="setMonth(this.value)">
 <button onclick="changeMonth(1)" aria-label="Próximo mês">›</button>
-<button class="hide-mobile" onclick="toggleDark()" title="Alternar tema">◐</button>
+<button class="hide-mobile" onclick="toggleDark()" title="Alternar tema" aria-label="Alternar tema claro ou escuro">◐</button>
 <button class="primary" onclick="movement()" aria-label="Nova movimentação">＋<span class="hide-mobile"> Movimentação</span></button>
 </div>
 </header>
-<div id="content"></div>
+<div id="content" tabindex="-1"></div>
 <div id="saveNotice" role="alert" hidden></div>
 </main>
-<dialog id="modal"></dialog>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
 <input id="importFile" type="file" accept=".json,application/json" hidden onchange="importFile(this)">
 <script>
 "use strict";
@@ -160,10 +166,13 @@ let sourceSnapshot="<!DOCTYPE html>\n"+document.documentElement.outerHTML;
 let editingSource="";
 function toast(text,bad=false){
   document.querySelectorAll(".toast").forEach(e=>e.remove());
-  const e=document.createElement("div");e.className="toast";e.textContent=text;if(bad)e.style.background="#b91c1c";
+  const e=document.createElement("div");e.className="toast";e.textContent=text;if(bad)e.style.cssText="background:#b91c1c;color:white";
   // A janela de cadastro fica acima de toda a página; o aviso precisa estar dentro dela para aparecer.
-  const d=$("#modal");(d.open?d:document.body).append(e);setTimeout(()=>e.remove(),5000);
+  const d=$("#modal");(d.open?d:document.body).append(e);setTimeout(()=>e.remove(),bad?9000:5000);
+  if(d.open)e.setAttribute("role","alert");else announce(text);
 }
+/* Lido por leitores de tela, sem aparecer na página. */
+function announce(text){$("#live").textContent="";setTimeout(()=>{$("#live").textContent=text},50)}
 
 /* Gravação segura.
    lastRaw: último texto que esta aba leu ou gravou; se o navegador tiver outro, outra aba salvou depois.
@@ -256,7 +265,7 @@ function selectField(name,label,html,extra=""){
 }
 function modal(title,html,handler,button="Salvar"){
   const d=$("#modal");
-  d.innerHTML=`<form id="modalForm"><div class="head"><h3>${esc(title)}</h3><button type="button" onclick="closeModal()" aria-label="Fechar">✕</button></div><div class="body">${html}</div><div class="foot"><p id="modalError" class="bad" role="alert"></p><button type="button" onclick="closeModal()">Cancelar</button><button class="primary">${esc(button)}</button></div></form>`;
+  d.innerHTML=`<form id="modalForm"><div class="head"><h2 id="modalTitle">${esc(title)}</h2><button type="button" onclick="closeModal()" aria-label="Fechar">✕</button></div><div class="body">${html}</div><div class="foot"><p id="modalError" class="bad" role="alert"></p><button type="button" onclick="closeModal()">Cancelar</button><button class="primary">${esc(button)}</button></div></form>`;
   $("#modalForm").addEventListener("submit",e=>{
     e.preventDefault();
     $("#modalError").textContent="";
@@ -271,8 +280,23 @@ function closeModal(){
 }
 $("#modal").addEventListener("click",e=>{if(e.target===$("#modal"))closeModal()});
 $("#modal").addEventListener("close",syncFromOtherTab);
-function go(page){ui.page=page;ui.selected.clear();ui.pageNo=1;toggleMenu(false);render()}
-function toggleMenu(open){["#sidebar","#menuShade"].forEach(s=>$(s).classList.toggle("open",open))}
+function go(page){ui.page=page;ui.selected.clear();ui.pageNo=1;toggleMenu(false);render();$("#title").focus()}
+function toggleMenu(open){
+  const wasOpen=$("#sidebar").classList.contains("open");
+  ["#sidebar","#menuShade"].forEach(s=>$(s).classList.toggle("open",open));
+  // Com o menu aberto no celular, o restante da página fica fora do alcance do teclado.
+  $("main").inert=open;$("#menuBtn").setAttribute("aria-expanded",open);
+  if(open)$("#nav .active")?.focus();else if(wasOpen)$("#menuBtn").focus();
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#sidebar").classList.contains("open"))toggleMenu(false)});
+/* Redesenhar a tela apaga o botão focado; devolve o foco ao botão equivalente. */
+function keepFocus(draw){
+  const el=document.activeElement,command=el?.getAttribute?.("onclick"),key=el?.id;
+  draw();
+  if(!el||el.isConnected)return;
+  const next=key?document.getElementById(key):command?[...document.querySelectorAll("[onclick]")].find(x=>x.getAttribute("onclick")===command):null;
+  next?.focus({preventScroll:true});
+}
 const isMobile=()=>!!window.matchMedia?.("(max-width:760px)").matches;
 /* Campo vazio ou inválido volta ao mês anterior. Navegador sem seletor de mês aceita mm/aaaa. */
 function setMonth(text){
@@ -283,7 +307,7 @@ function setMonth(text){
 function changeMonth(n){ui.month=addMonth(ui.month,n);ui.pageNo=1;render()}
 function toggleDark(){S.settings.dark=!S.settings.dark;save()}
 function kpi(label,value,cls=""){return `<div class="card kpi"><strong class="${cls}">${esc(value)}</strong><span>${esc(label)}</span></div>`}
-function cardBox(title,body){return `<section class="card"><h3>${esc(title)}</h3>${body}</section>`}
+function cardBox(title,body){return `<section class="card"><h2>${esc(title)}</h2>${body}</section>`}
 function empty(text){return `<div class="empty">${esc(text)}</div>`}
 function badge(status,kind="expense"){
   const labels={paid:"✅ Pago",overdue:"⚠️ Vencido",pending:"🕐 A vencer",empty:"Sem compras"};
@@ -377,13 +401,15 @@ function obligationsBetween(from,to){
 function obligations(my){return obligationsBetween(my,my)}
 function overdueBefore(my){return obligationsBetween("0000-01",addMonth(my,-1)).filter(o=>o.status==="overdue")}
 function obligationAction(o){return o.tx?`payExpense('${o.tx}')`:o.bill?`payBill('${o.bill}','${o.my}')`:`payInvoice('${o.card}','${o.my}')`}
-function render(){
+function render(){keepFocus(drawPage)}
+function drawPage(){
   document.body.classList.toggle("dark",!!S.settings.dark);
   document.body.classList.toggle("blocked",!!blocked);
   if(blocked){$("#content").innerHTML=viewRecovery();return}
   $("#period").value=ui.month;
   $("#title").textContent=pages[ui.page]||"Finanças";
-  $("#nav").innerHTML=Object.entries(pages).map(([key,title])=>`<button class="${ui.page===key?"active":""}" onclick="go('${key}')">${esc(title)}</button>`).join("");
+  document.title=(pages[ui.page]||"").replace(/^\S+ /,"")+" — Finanças Pro 5";
+  $("#nav").innerHTML=Object.entries(pages).map(([key,title])=>`<button ${ui.page===key?`class="active" aria-current="page"`:""} onclick="go('${key}')">${esc(title)}</button>`).join("");
   const views={dashboard:viewDashboard,movements:viewMovements,calendar:viewCalendar,cards:viewCards,bills:viewBills,budget:viewBudget,projection:viewProjection,goals:viewGoals,assets:viewAssets,projects:viewProjects,chat:viewChat,report:viewReport,settings:viewSettings,editor:viewEditor};
   $("#content").innerHTML=views[ui.page]();
   labelCells();
@@ -397,24 +423,39 @@ function render(){
     });
   }
 }
-/* Copia o título de cada coluna para as células; no celular o CSS mostra esse nome ao lado do valor. */
+/* Copia o título de cada coluna para as células; no celular o CSS mostra esse nome ao lado do valor.
+   Como o CSS troca o formato da tabela, os papéis (role) mantêm o sentido para leitores de tela.
+   Botões repetidos ganham o nome do item: "Editar: Mercado". */
 function labelCells(){
   document.querySelectorAll("table.stack").forEach(table=>{
     const titles=[...table.querySelectorAll("thead th")].map(th=>th.textContent.trim());
-    table.querySelectorAll("tbody tr").forEach(tr=>[...tr.children].forEach((td,j)=>{td.dataset.label=titles[j]||""}));
+    table.setAttribute("role","table");
+    table.querySelectorAll("thead,tbody").forEach(x=>x.setAttribute("role","rowgroup"));
+    table.querySelectorAll("tr").forEach(x=>x.setAttribute("role","row"));
+    table.querySelectorAll("th").forEach(x=>x.setAttribute("role","columnheader"));
+    table.querySelectorAll("tbody tr").forEach(tr=>[...tr.children].forEach((td,j)=>{td.dataset.label=titles[j]||"";td.setAttribute("role","cell")}));
+  });
+  document.querySelectorAll("#content tbody tr,#content .row.between").forEach(row=>{
+    const name=(row.querySelector("td.wrap")||row.querySelector("td,span,strong"))?.firstChild?.textContent?.trim();
+    if(name)row.querySelectorAll("button:not([aria-label])").forEach(b=>b.setAttribute("aria-label",b.textContent.trim()+": "+name));
+  });
+  // Áreas que rolam para o lado precisam receber foco para serem roladas pelo teclado.
+  document.querySelectorAll("#content .scroll").forEach(x=>{
+    if(x.scrollWidth<=x.clientWidth+1)return;
+    x.tabIndex=0;x.setAttribute("role","group");x.setAttribute("aria-label",(x.closest(".card")?.querySelector("h2")?.textContent||"Tabela")+" — role para o lado");
   });
 }
-function barChart(rows,base=720){
+function barChart(rows,names,base=720){
   if(!rows.length)return empty("Sem dados para o gráfico.");
   const max=Math.max(1,...rows.flatMap(r=>[r.a||0,r.b||0]));
   // Muitas colunas: o gráfico alarga e rola de lado, em vez de espremer os nomes.
   const n=rows.length,room=rows.some(r=>r.label.length>2)?78:24;
   if(isMobile())base=300;
   const width=Math.max(base,45+n*room),height=210,step=(width-45)/n;
-  return `<div class="scroll"><svg class="chart" ${width>base?`style="min-width:${width}px"`:""} viewBox="0 0 ${width} ${height}" role="img" aria-label="Gráfico comparativo">
+  return `<div class="scroll"><svg class="chart" ${width>base?`style="min-width:${width}px"`:""} viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(`Gráfico de ${names[0]} e ${names[1]}. `+rows.map(r=>`${r.label}: ${money(r.a)} e ${money(r.b)}`).join("; "))}">
   ${rows.map((r,j)=>{const x=35+j*step,h1=(r.a||0)/max*160,h2=(r.b||0)/max*160;
-    return `<g><title>${esc(r.label)}: ${money(r.a)} / ${money(r.b)}</title><rect x="${x}" y="${175-h1}" width="${step*.30}" height="${h1}" fill="#4f46e5" rx="3"/><rect x="${x+step*.33}" y="${175-h2}" width="${step*.30}" height="${h2}" fill="#10b981" rx="3"/><text x="${x+step*.3}" y="195" fill="currentColor" font-size="11" text-anchor="middle">${esc(r.label.length>11?r.label.slice(0,10)+"…":r.label)}</text></g>`;
-  }).join("")}</svg></div>`;
+    return `<g><title>${esc(r.label)}: ${money(r.a)} / ${money(r.b)}</title><rect x="${x}" y="${175-h1}" width="${step*.30}" height="${h1}" fill="var(--bar1)" rx="3"/><rect x="${x+step*.33}" y="${175-h2}" width="${step*.30}" height="${h2}" fill="var(--bar2)" rx="3"/><text x="${x+step*.3}" y="195" fill="currentColor" font-size="11" text-anchor="middle">${esc(r.label.length>11?r.label.slice(0,10)+"…":r.label)}</text></g>`;
+  }).join("")}</svg></div><div class="legend">${names.map((x,j)=>`<span><span class="swatch" style="background:var(--bar${j+1})"></span>${esc(x)}</span>`).join("")}</div>`;
 }
 function viewDashboard(){
   const my=ui.month,expenses=spentIn(my),cash=realCash(my),income=sum(S.transactions.filter(t=>t.kind==="income"&&monthOf(t.date)===my));
@@ -430,13 +471,13 @@ function viewDashboard(){
   ${cardBox("Contas financeiras — saldo no fim do período",S.accounts.map(a=>`<div class="row between"><span>${esc(a.name)} · ${esc(pn(a.person))}</span><strong class="${balance(a.id,onDay(my,31))<0?"bad":"good"}">${money(balance(a.id,onDay(my,31)))}</strong></div><hr style="border:0;border-top:1px solid var(--border)">`).join("")||empty("Cadastre uma conta."))}
   ${cardBox("Obrigações do período",obligationTable(obs))}
   </div>
-  <div class="grid g2">${cardBox("Gastos e receitas — últimos seis meses",barChart(history,420)+`<div class="legend">🟪 Gastos 🟩 Receitas</div>`)}
-  ${cardBox("Gastos por categoria e orçamento",barChart(categories,420)+`<div class="legend">🟪 Gastos 🟩 Orçamento</div>`)}</div>
+  <div class="grid g2">${cardBox("Gastos e receitas — últimos seis meses",barChart(history,["Gastos","Receitas"],420))}
+  ${cardBox("Gastos por categoria e orçamento",barChart(categories,["Gastos","Orçamento"],420))}</div>
   ${cardBox("Fluxo de caixa por pessoa",`<div class="scroll"><table><thead><tr><th>Pessoa</th><th>Entradas</th><th>Saídas</th><th>Fluxo líquido</th></tr></thead><tbody>${S.people.map(p=>{const ev=cash.filter(e=>e.person===p.id);return `<tr><td>${esc(p.name)}</td><td>${money(sum(ev.filter(e=>e.delta>0),e=>e.delta))}</td><td>${money(-sum(ev.filter(e=>e.delta<0),e=>e.delta))}</td><td>${money(sum(ev,e=>e.delta))}</td></tr>`}).join("")}</tbody></table></div>`)}
   <div class="row no-print"><button onclick="movement('income')">＋ Receita</button><button onclick="movement('expense')">＋ Despesa</button><button onclick="movement('transfer')">⇄ Transferência</button></div>`;
 }
 function obligationTable(rows){
-  return rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Obrigação</th><th>Vence</th><th>Valor</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(o=>`<tr><td class="wrap">${esc(o.label)}</td><td>${dateBR(o.due)}</td><td>${money(o.amount)}</td><td>${badge(o.status)}</td><td><button onclick="${obligationAction(o)}">Pagar</button></td></tr>`).join("")}</tbody></table></div>`:empty("Nenhuma obrigação pendente no período.");
+  return rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Obrigação</th><th>Vence</th><th>Valor</th><th>Status</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody>${rows.map(o=>`<tr><td class="wrap">${esc(o.label)}</td><td>${dateBR(o.due)}</td><td>${money(o.amount)}</td><td>${badge(o.status)}</td><td><button onclick="${obligationAction(o)}">Pagar</button></td></tr>`).join("")}</tbody></table></div>`:empty("Nenhuma obrigação pendente no período.");
 }
 
 /* Movimentações, filtros estáveis, seleção em lote e paginação. */
@@ -494,7 +535,11 @@ function toggleSelection(tid,checked){checked?ui.selected.add(tid):ui.selected.d
 /* Ações em lote só alcançam o que está no resultado atual dos filtros (todas as páginas). */
 function selectedTransactions(){return filteredTransactions().filter(t=>ui.selected.has(t.id))}
 function selectPage(checked){const a=filteredTransactions().slice((ui.pageNo-1)*ui.pageSize,ui.pageNo*ui.pageSize);a.forEach(t=>toggleSelection(t.id,checked));showResults()}
-function showResults(){$("#transactionResults").innerHTML=transactionResults()}
+function showResults(){keepFocus(()=>{$("#transactionResults").innerHTML=transactionResults();labelCells()})}
+function sortHead(col,label){
+  const on=ui.sort===col;
+  return `<th class="keep" ${on?`aria-sort="${ui.dir>0?"ascending":"descending"}"`:""}><button onclick="sortBy('${col}')">${label} <span aria-hidden="true">${on?ui.dir>0?"↑":"↓":"↕"}</span></button></th>`;
+}
 function transactionResults(){
   const rows=filteredTransactions(),visible=new Set(rows.map(t=>t.id));
   ui.selected.forEach(tid=>{if(!visible.has(tid))ui.selected.delete(tid)});
@@ -506,12 +551,12 @@ function transactionResults(){
   <section class="card">
   <div class="scroll"><table class="stack moves"><thead><tr>
   <th class="keep"><input type="checkbox" aria-label="Selecionar página" onchange="selectPage(this.checked)"></th>
-  <th class="keep"><button onclick="sortBy('date')">Data ↕</button></th><th>Tipo</th>
-  <th class="keep"><button onclick="sortBy('person')">Pessoa ↕</button></th><th>Conta / cartão</th><th>Categoria</th>
-  <th class="keep"><button onclick="sortBy('description')">Descrição ↕</button></th><th>Parcela</th>
-  <th class="keep"><button onclick="sortBy('amount')">Valor ↕</button></th><th>Status</th><th>Ações</th>
+  ${sortHead("date","Data")}<th>Tipo</th>
+  ${sortHead("person","Pessoa")}<th>Conta / cartão</th><th>Categoria</th>
+  ${sortHead("description","Descrição")}<th>Parcela</th>
+  ${sortHead("amount","Valor")}<th>Status</th><th>Ações</th>
   </tr></thead><tbody>${display.map(t=>`<tr>
-  <td class="m-check"><input type="checkbox" aria-label="Selecionar movimentação" ${ui.selected.has(t.id)?"checked":""} onchange="toggleSelection('${t.id}',this.checked)"></td>
+  <td class="m-check"><input type="checkbox" aria-label="Selecionar movimentação ${esc(t.description||dateBR(t.date))}" ${ui.selected.has(t.id)?"checked":""} onchange="toggleSelection('${t.id}',this.checked)"></td>
   <td class="m-date">${dateBR(t.date)}${t.due?`<br><small class="muted">Vence ${dateBR(t.due)}</small>`:""}</td>
   <td class="m-kind">${{income:"💚 Receita",expense:"💸 Despesa",transfer:"⇄ Transferência"}[t.kind]}</td>
   <td class="m-person">${esc(pn(t.person))}</td>
@@ -520,7 +565,7 @@ function transactionResults(){
   ${t.payment?`<br><small class="good">Pago: ${dateBR(t.payment.date)} · ${esc(an(t.payment.account))}</small>`:""}</td>
   <td class="m-cat ${t.cat?"":"m-none"}">${t.cat?esc(catn(t.cat)):"—"}</td><td class="wrap m-desc">${esc(t.description||"—")}</td>
   <td class="m-inst ${t.group?"":"m-none"}">${t.group?`${t.installN}/${t.installTotal}`:"—"}</td><td class="m-value">${money(t.amount)}</td><td class="m-status">${badge(status(t),t.kind)}</td>
-  <td class="m-actions"><div class="actions">${t.kind==="expense"&&!t.card?(t.payment?`<button onclick="undoExpense('${t.id}')">↩</button>`:`<button onclick="payExpense('${t.id}')">Pagar</button>`):t.card?`<button onclick="ui.card='${t.card}';ui.month='${transactionInvoice(t)}';go('cards')">Fatura</button>`:""}
+  <td class="m-actions"><div class="actions">${t.kind==="expense"&&!t.card?(t.payment?`<button onclick="undoExpense('${t.id}')">Desfazer pagamento</button>`:`<button onclick="payExpense('${t.id}')">Pagar</button>`):t.card?`<button onclick="ui.card='${t.card}';ui.month='${transactionInvoice(t)}';go('cards')">Fatura</button>`:""}
   <button onclick="editMovement('${t.id}')">Editar</button><button class="danger" onclick="deleteMovement('${t.id}')">Excluir</button></div></td>
   </tr>`).join("")||`<tr><td colspan="11">${empty("Nenhum resultado. Os filtros continuam disponíveis.")}</td></tr>`}</tbody></table></div>
   <div class="row between no-print" style="margin-top:12px"><span>${rows.length} resultados · <span id="selectedCount">${ui.selected.size}</span> selecionados</span><div class="row"><button ${ui.pageNo<=1?"disabled":""} onclick="ui.pageNo--;showResults()">Anterior</button><span>${ui.pageNo} / ${pagesN}</span><button ${ui.pageNo>=pagesN?"disabled":""} onclick="ui.pageNo++;showResults()">Próxima</button></div></div></section>`;
@@ -759,24 +804,24 @@ function bulkPay(){
 /* Cartões e liquidação parcial de faturas. */
 function viewCards(){
   const my=ui.month,selected=ui.card?S.cards.filter(c=>c.id===ui.card):S.cards;
-  return `<div class="row no-print" style="margin-bottom:14px"><select style="width:240px" onchange="ui.card=this.value;render()">${options(S.cards,ui.card,x=>x.name,"Todos os cartões")}</select><button onclick="editCard()">＋ Cartão</button></div>
+  return `<div class="row no-print" style="margin-bottom:14px"><select aria-label="Cartão exibido" style="width:240px" onchange="ui.card=this.value;render()">${options(S.cards,ui.card,x=>x.name,"Todos os cartões")}</select><button onclick="editCard()">＋ Cartão</button></div>
   <div class="note">A fatura usa o fechamento e vencimento cadastrados. O limite comprometido inclui parcelas futuras não liquidadas. Compras feitas no dia do fechamento entram na próxima fatura.</div>
   <div class="grid g3">${selected.map(c=>{
     const i=invoice(c.id,my),available=availableCard(c.id);
     return cardBox(c.name,`<div class="row between"><span>Fatura ${monthBR(my)}</span>${badge(invoiceStatus(i))}</div>
-    <h2>${money(i.total)}</h2><p>Pago: <strong class="good">${money(i.paid)}</strong><br>Saldo da fatura: <strong class="warn">${money(i.balance)}</strong></p>
+    <p class="big">${money(i.total)}</p><p>Pago: <strong class="good">${money(i.paid)}</strong><br>Saldo da fatura: <strong class="warn">${money(i.balance)}</strong></p>
     <p class="small">Fecha dia ${c.closeDay} · Vence ${dateBR(i.due)}<br>Limite: ${money(c.limit)} · Disponível: <span class="${available<0?"bad":"good"}">${money(available)}</span></p>
     <div class="actions no-print"><button onclick="invoiceDetails('${c.id}','${my}')">Detalhar</button><button ${i.balance?"":"disabled"} onclick="payInvoice('${c.id}','${my}')">Pagar fatura</button><button onclick="editCard('${c.id}')">Editar</button></div>`);
   }).join("")||empty("Cadastre seu cartão em Configurações ou no botão acima.")}</div>
   ${cardBox("Próximas seis faturas — a partir do período selecionado",`<div class="scroll"><table><thead><tr><th>Cartão</th>${Array.from({length:6},(_,j)=>`<th>${monthBR(addMonth(my,j))}</th>`).join("")}</tr></thead><tbody>${selected.map(c=>`<tr><td>${esc(c.name)}</td>${Array.from({length:6},(_,j)=>`<td>${money(invoice(c.id,addMonth(my,j)).balance)}</td>`).join("")}</tr>`).join("")}<tr><th>Total a liquidar</th>${Array.from({length:6},(_,j)=>`<th>${money(sum(selected,c=>invoice(c.id,addMonth(my,j)).balance))}</th>`).join("")}</tr></tbody></table></div>`)}
   ${selected.map(c=>{
     const i=invoice(c.id,my);
-    return cardBox("Compras — "+c.name,`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Parcela</th><th>Valor</th><th></th></tr></thead><tbody>${i.items.map(t=>`<tr><td>${dateBR(t.date)}</td><td class="wrap">${esc(t.description)}</td><td>${t.group?`${t.installN}/${t.installTotal}`:"—"}</td><td>${money(t.amount)}</td><td><button onclick="editMovement('${t.id}')">Editar</button></td></tr>`).join("")||`<tr><td colspan="5">Sem compras.</td></tr>`}</tbody></table></div>`);
+    return cardBox("Compras — "+c.name,`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Parcela</th><th>Valor</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody>${i.items.map(t=>`<tr><td>${dateBR(t.date)}</td><td class="wrap">${esc(t.description)}</td><td>${t.group?`${t.installN}/${t.installTotal}`:"—"}</td><td>${money(t.amount)}</td><td><button onclick="editMovement('${t.id}')">Editar</button></td></tr>`).join("")||`<tr><td colspan="5">Sem compras.</td></tr>`}</tbody></table></div>`);
   }).join("")}`;
 }
 function invoiceDetails(cid,my){
   const i=invoice(cid,my);
-  modal("Fatura "+cn(cid)+" — "+monthBR(my),`<p>Total ${money(i.total)} · Pago ${money(i.paid)} · Restante ${money(i.balance)}</p><h4>Pagamentos</h4>${i.payments.map(p=>`<div class="row between"><span>${dateBR(p.date)} · ${esc(an(p.account))} · ${money(p.amount)}</span><button type="button" onclick="undoInvoicePayment('${p.id}')">Desfazer</button></div>`).join("")||empty("Nenhum pagamento.")}`,()=>closeModal(),"Fechar");
+  modal("Fatura "+cn(cid)+" — "+monthBR(my),`<p>Total ${money(i.total)} · Pago ${money(i.paid)} · Restante ${money(i.balance)}</p><h3>Pagamentos</h3>${i.payments.map(p=>`<div class="row between"><span>${dateBR(p.date)} · ${esc(an(p.account))} · ${money(p.amount)}</span><button type="button" onclick="undoInvoicePayment('${p.id}')">Desfazer</button></div>`).join("")||empty("Nenhum pagamento.")}`,()=>closeModal(),"Fechar");
 }
 function payInvoice(cid,my){
   const i=invoice(cid,my);if(!i.balance){toast("Fatura sem saldo pendente.");return}
@@ -800,7 +845,7 @@ function viewBills(){
     const t=billTx(b.id,my),st=billOccurrenceStatus(b,my);
     return `<tr><td>${esc(b.name)}${b.active?"":`<br><small class="muted">Pausada</small>`}</td><td>${money(b.amount)}</td><td>${dateBR(onDay(my,b.dueDay))}</td><td>${badge(st)}${t?.card?`<br>Fatura ${monthBR(transactionInvoice(t))}`:""}${t?`<br><small>Real: ${money(t.amount)}</small>`:""}</td><td><div class="actions">${t?`${t.card?`<button onclick="payInvoice('${t.card}','${transactionInvoice(t)}')">Fatura</button>`:!t.payment?`<button onclick="payExpense('${t.id}')">Pagar</button>`:""}<button onclick="undoBill('${b.id}','${my}')">Desfazer ocorrência</button>`:`<button onclick="payBill('${b.id}','${my}')">Registrar</button>`}<button onclick="editBill('${b.id}')">Editar conta</button></div></td></tr>`;
   }).join("")||`<tr><td colspan="5">Nenhuma conta ativa neste período.</td></tr>`}</tbody></table></div>`)}
-  ${cardBox("Todas as contas cadastradas",`<div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Valor</th><th>Recorrência</th><th>Início / término</th><th>Ativa</th><th></th></tr></thead><tbody>${S.bills.map(b=>`<tr><td>${esc(b.name)}</td><td>${money(b.amount)}</td><td>${{monthly:"Mensal",quarterly:"Trimestral",annual:"Anual",once:"Uma vez"}[b.recurrence]}</td><td>${monthBR(b.start)} → ${b.end?monthBR(b.end):"Sem fim"}${b.count?` · ${b.count} ocorrências`:""}</td><td>${b.active?"Sim":"Não"}</td><td><div class="actions"><button onclick="editBill('${b.id}')">Editar</button><button onclick="toggleBill('${b.id}')">${b.active?"Pausar":"Ativar"}</button><button class="danger" onclick="deleteBill('${b.id}')">Excluir</button></div></td></tr>`).join("")}</tbody></table></div>`)} `;
+  ${cardBox("Todas as contas cadastradas",`<div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Valor</th><th>Recorrência</th><th>Início / término</th><th>Ativa</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody>${S.bills.map(b=>`<tr><td>${esc(b.name)}</td><td>${money(b.amount)}</td><td>${{monthly:"Mensal",quarterly:"Trimestral",annual:"Anual",once:"Uma vez"}[b.recurrence]}</td><td>${monthBR(b.start)} → ${b.end?monthBR(b.end):"Sem fim"}${b.count?` · ${b.count} ocorrências`:""}</td><td>${b.active?"Sim":"Não"}</td><td><div class="actions"><button onclick="editBill('${b.id}')">Editar</button><button onclick="toggleBill('${b.id}')">${b.active?"Pausar":"Ativar"}</button><button class="danger" onclick="deleteBill('${b.id}')">Excluir</button></div></td></tr>`).join("")}</tbody></table></div>`)} `;
 }
 function editBill(bid=""){
   const b=S.bills.find(x=>x.id===bid)||{name:"",amount:0,dueDay:10,start:ui.month,end:"",count:"",recurrence:"monthly",cat:S.categories[0]?.id,person:S.people[0]?.id};
@@ -873,7 +918,7 @@ function viewBudget(){
     const used=sum(expenses.filter(t=>t.cat===c.id)),pct=c.budget?used/c.budget*100:null,color=pct>100?"var(--bad)":pct>80?"var(--warn)":"var(--good)";
     return `<div style="padding:12px 0;border-bottom:1px solid var(--border)"><div class="row between"><strong>${esc(c.name)}</strong><span>${money(used)} / ${money(c.budget)} <button class="no-print" onclick="editCategory('${c.id}')">Editar</button></span></div><div class="progress"><div style="width:${pct===null?(used?100:0):Math.min(100,pct)}%;background:${pct===null&&used?"var(--warn)":color}"></div></div><div class="row between small"><span class="${pct>100?"bad":""}">${pct===null?(used?"⚠️ Gasto sem orçamento":"Sem orçamento"):percent(pct)+" utilizado"}</span><span>${used>c.budget?"Excedido em "+money(used-c.budget):money(c.budget-used)+" restante"}</span></div></div>`;
   }).join(""))}
-  ${cardBox("Comparativo",barChart(S.categories.map(c=>({label:c.name,a:sum(expenses.filter(t=>t.cat===c.id)),b:c.budget})))+`<div class="legend">🟪 Gasto 🟩 Orçamento</div>`)}`;
+  ${cardBox("Comparativo",barChart(S.categories.map(c=>({label:c.name,a:sum(expenses.filter(t=>t.cat===c.id)),b:c.budget})),["Gasto","Orçamento"]))}`;
 }
 function projectCost(p,my){
   if(!p.enabled||["cancelled","completed"].includes(p.status)||my<monthOf(p.start))return 0;
@@ -905,7 +950,7 @@ function viewProjection(){
   const year=+ui.month.slice(0,4),rows=annualProjection(year);
   return `<div class="note">Projeção de ${year}. Meses anteriores ao atual usam os valores registrados; do mês atual em diante são estimativas. Despesas variáveis e receitas usam a média dos três meses anteriores, incluindo meses sem registros. Projetos são estimativas adicionais: não os inclua se já estiverem integralmente lançados.</div>
   <div class="grid g4">${kpi("Gastos registrados no ano",money(sum(rows,r=>r.actual)))}${kpi("Gastos projetados",money(sum(rows,r=>r.projected)))}${kpi("Receitas projetadas",money(sum(rows,r=>r.income)))}${kpi("Saldo projetado",money(sum(rows,r=>r.balance)))}</div>
-  ${cardBox("Projeção anual",barChart(rows.map(r=>({label:r.my.slice(5),a:r.projected,b:r.income})))+`<div class="legend">🟪 Gastos projetados 🟩 Receitas projetadas</div>`)}
+  ${cardBox("Projeção anual",barChart(rows.map(r=>({label:r.my.slice(5),a:r.projected,b:r.income})),["Gastos projetados","Receitas projetadas"]))}
   ${cardBox("Detalhamento — mesma fonte do gráfico",`<div class="scroll"><table><thead><tr><th>Mês</th><th>Registrado</th><th>Fixos / parcelas</th><th>Recorrentes adicionais</th><th>Variáveis estimadas</th><th>Projetos adicionais</th><th>Projetado</th><th>Receitas</th><th>Saldo</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${monthBR(r.my)}</td><td>${money(r.actual)}</td><td>${money(r.knownFixed)}</td><td>${r.past?"—":money(r.recurring)}</td><td>${money(r.estimatedVariable)}</td><td>${r.past?"—":money(r.projects)}</td><td>${money(r.projected)}</td><td>${money(r.income)}</td><td class="${r.balance<0?"bad":"good"}">${money(r.balance)}</td></tr>`).join("")}</tbody></table></div>`)}`;
 }
 
@@ -927,7 +972,7 @@ function viewGoals(){
   return `<div class="row no-print" style="margin-bottom:14px"><button class="primary" onclick="editGoal()">＋ Meta</button></div><div class="note">Cada meta usa uma conta de reserva. Aportes e retiradas são transferências, não despesas. O saldo considera o fim do período selecionado.</div><div class="grid g3">${S.goals.map(g=>{
     const current=goalCurrent(g),pct=g.target?current/g.target*100:0;
     const history=S.transactions.filter(t=>t.kind==="transfer"&&(t.to===g.account||t.from===g.account)).sort((a,b)=>b.date.localeCompare(a.date));
-    return cardBox(g.name,`<strong>${money(current)} / ${money(g.target)}</strong><div class="progress"><div style="width:${Math.max(0,Math.min(100,pct))}%"></div></div><p class="small">${percent(pct)} · Prazo: ${dateBR(g.deadline)}<br>Conta: ${esc(an(g.account))}</p><div class="actions no-print"><button onclick="goalTransfer('${g.id}',false)">Aportar</button><button onclick="goalTransfer('${g.id}',true)">Retirar</button><button onclick="editGoal('${g.id}')">Editar</button><button class="danger" onclick="deleteGoal('${g.id}')">Excluir</button></div><h4>Histórico</h4>${history.slice(0,8).map(t=>`<div class="row between small"><span>${dateBR(t.date)} · ${t.to===g.account?"Aporte":"Retirada"}</span><span>${money(t.amount)} <button class="no-print" onclick="deleteMovement('${t.id}')">Desfazer</button></span></div>`).join("")||empty("Sem transferências.")}`);
+    return cardBox(g.name,`<strong>${money(current)} / ${money(g.target)}</strong><div class="progress"><div style="width:${Math.max(0,Math.min(100,pct))}%"></div></div><p class="small">${percent(pct)} · Prazo: ${dateBR(g.deadline)}<br>Conta: ${esc(an(g.account))}</p><div class="actions no-print"><button onclick="goalTransfer('${g.id}',false)">Aportar</button><button onclick="goalTransfer('${g.id}',true)">Retirar</button><button onclick="editGoal('${g.id}')">Editar</button><button class="danger" onclick="deleteGoal('${g.id}')">Excluir</button></div><h3>Histórico</h3>${history.slice(0,8).map(t=>`<div class="row between small"><span>${dateBR(t.date)} · ${t.to===g.account?"Aporte":"Retirada"}</span><span>${money(t.amount)} <button class="no-print" onclick="deleteMovement('${t.id}')">Desfazer</button></span></div>`).join("")||empty("Sem transferências.")}`);
   }).join("")||empty("Cadastre sua primeira meta.")}</div>`;
 }
 function editGoal(gid=""){
@@ -968,7 +1013,7 @@ function deleteGoal(gid){
 function viewAssets(){
   const assets=sum(S.assets.filter(a=>a.kind==="asset")),debts=sum(S.assets.filter(a=>a.kind==="debt"));
   return `<div class="grid g3">${kpi("Ativos cadastrados",money(assets))}${kpi("Passivos cadastrados",money(debts))}${kpi("Patrimônio líquido cadastrado",money(assets-debts),assets>=debts?"good":"bad")}</div><div class="note">Este inventário é separado dos saldos financeiros. Não cadastre novamente uma conta se for consolidar os dois manualmente.</div><button class="primary no-print" onclick="editAsset()">＋ Item</button>
-  ${cardBox("Inventário",`<div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Tipo</th><th>Categoria</th><th>Valor</th><th>Referência</th><th></th></tr></thead><tbody>${S.assets.map(a=>`<tr><td class="wrap">${esc(a.name)}</td><td>${a.kind==="asset"?"Ativo":"Passivo"}</td><td>${esc(a.type)}</td><td>${money(a.amount)}</td><td>${dateBR(a.date)}</td><td><button onclick="editAsset('${a.id}')">Editar</button><button class="danger" onclick="deleteRecord('assets','${a.id}')">Excluir</button></td></tr>`).join("")}</tbody></table></div>`)}`;
+  ${cardBox("Inventário",`<div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Tipo</th><th>Categoria</th><th>Valor</th><th>Referência</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody>${S.assets.map(a=>`<tr><td class="wrap">${esc(a.name)}</td><td>${a.kind==="asset"?"Ativo":"Passivo"}</td><td>${esc(a.type)}</td><td>${money(a.amount)}</td><td>${dateBR(a.date)}</td><td><button onclick="editAsset('${a.id}')">Editar</button><button class="danger" onclick="deleteRecord('assets','${a.id}')">Excluir</button></td></tr>`).join("")}</tbody></table></div>`)}`;
 }
 function editAsset(aid=""){
   const a=S.assets.find(x=>x.id===aid)||{name:"",kind:"asset",type:"Investimento",amount:0,date:today(),note:""};
@@ -1095,7 +1140,7 @@ function viewChat(){
   return cardBox("Assistente financeiro",`<div class="note">Antes de enviar, o programa solicita autorização para compartilhar resumos financeiros e o histórico desta conversa com o provedor ou backend configurado. Mensagens são exibidas como texto, sem interpretar HTML.</div>
   <div class="row"><span>Provedor: ${esc(S.settings.aiProvider)} · Modelo: ${esc(S.settings.aiModel||"não configurado")}</span><button onclick="go('settings')">Configurar</button><button onclick="if(!ui.busy){ui.chat=[];render()}">Limpar conversa</button></div>
   <div class="chat" id="chatMessages">${ui.chat.map(m=>`<div class="message ${m.role}"><strong>${m.role==="user"?"Você":"Assistente"}</strong><br>${esc(m.content)}</div>`).join("")}</div>
-  <textarea id="chatInput" placeholder="Sua pergunta" ${ui.busy?"disabled":""}></textarea><div class="row"><button class="primary" ${ui.busy?"disabled":""} onclick="sendChat()">${ui.busy?"Consultando…":"Enviar"}</button></div>`);
+  <textarea id="chatInput" aria-label="Sua pergunta" placeholder="Sua pergunta" ${ui.busy?"disabled":""}></textarea><div class="row"><button class="primary" ${ui.busy?"disabled":""} onclick="sendChat()">${ui.busy?"Consultando…":"Enviar"}</button></div>`);
 }
 async function sendChat(){
   if(ui.busy)return;
@@ -1123,7 +1168,7 @@ async function sendChat(){
     if(!response.ok)throw Error(data.error?.message||`HTTP ${response.status}. Verifique modelo, chave, quota e permissões.`);
     const result=endpoint?data.text:provider==="openai"?data.choices?.[0]?.message?.content:data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("");
     if(typeof result!=="string"||!result.trim())throw Error("O provedor não retornou texto.");
-    ui.chat.push({role:"assistant",content:result});
+    ui.chat.push({role:"assistant",content:result});announce("Resposta recebida: "+result);
   }catch(e){ui.chat.push({role:"assistant",content:"Não foi possível concluir: "+(e.name==="AbortError"?"tempo limite excedido.":e.message)})}
   finally{clearTimeout(timeout);ui.busy=false;render();$("#chatMessages").scrollTop=$("#chatMessages").scrollHeight}
 }
@@ -1364,8 +1409,8 @@ function clearAll(){
 /* Editor: prévia isolada; não herda o armazenamento nem executa na página principal. */
 function viewEditor(){
   return cardBox("Editor do arquivo HTML",`<div class="note">O código original desta página é capturado antes de renderizar a interface. A prévia é executada em iframe isolado, sem acesso à base principal. Para aplicar alterações, baixe o arquivo e substitua-o manualmente.</div>
-  <div class="row no-print" style="margin-bottom:12px"><input id="findCode" style="width:200px" placeholder="Buscar texto"><input id="replaceCode" style="width:200px" placeholder="Substituir por"><button onclick="findCode()">Próximo</button><button onclick="replaceCode()">Substituir tudo</button><button onclick="previewCode()">Prévia isolada</button><button class="primary" onclick="downloadCode()">Baixar HTML</button></div>
-  <textarea id="code" spellcheck="false" style="height:65vh;font:12px/1.5 ui-monospace,monospace"></textarea>`);
+  <div class="row no-print" style="margin-bottom:12px"><input id="findCode" aria-label="Buscar texto" style="width:200px" placeholder="Buscar texto"><input id="replaceCode" aria-label="Substituir por" style="width:200px" placeholder="Substituir por"><button onclick="findCode()">Próximo</button><button onclick="replaceCode()">Substituir tudo</button><button onclick="previewCode()">Prévia isolada</button><button class="primary" onclick="downloadCode()">Baixar HTML</button></div>
+  <textarea id="code" aria-label="Código HTML" spellcheck="false" style="height:65vh;font:12px/1.5 ui-monospace,monospace"></textarea>`);
 }
 function findCode(){
   const ta=$("#code"),find=$("#findCode").value;if(!find)return;
