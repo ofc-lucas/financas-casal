@@ -51,7 +51,7 @@ function editIncome(rid = "") {
     end: "",
     recurrence: "monthly",
     person: S.people[0].id,
-    account: S.accounts[0]?.id,
+    account: dailyAccounts()[0]?.id,
     active: true,
   };
   modal(
@@ -64,7 +64,7 @@ function editIncome(rid = "") {
   ${field("start", "Início", r.start, "month", "required")}
   ${field("end", "Término inclusivo — opcional", r.end || "", "month")}
   ${selectField("person", "Quem recebe", options(S.people, r.person))}
-  ${selectField("account", "Conta em que entra", options(S.accounts, r.account))}</div>`,
+  ${selectField("account", "Conta em que entra", options(dailyAccounts(r.account), r.account))}</div>`,
     (f) => {
       const day = +f.day;
       if (!f.name.trim() || !validMY(f.start) || !Number.isInteger(day) || day < 1 || day > 31)
@@ -115,7 +115,7 @@ function receiveIncome(rid, my) {
   ${field("amount", "Valor recebido (R$)", amtInput(r.amount), "text", 'required inputmode="decimal"')}
   ${field("date", "Data do recebimento", expected < today() ? expected : today(), "date", "required")}
   ${selectField("person", "Quem recebeu", options(S.people, r.person))}
-  ${selectField("account", "Conta em que entrou", options(S.accounts, r.account))}</div>`,
+  ${selectField("account", "Conta em que entrou", options(dailyAccounts(r.account), r.account))}</div>`,
     (f) => {
       if (!validDate(f.date) || !person(f.person) || !account(f.account)) throw Error("Preencha data, pessoa e conta.");
       if (incomeTx(r, my)) throw Error("Esta receita já foi registrada.");

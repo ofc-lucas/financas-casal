@@ -229,7 +229,7 @@ function movement(kind = "", editId = "", scope = "single", shared = false) {
     due: today(),
     amount: 0,
     person: S.people[0]?.id,
-    account: S.accounts[0]?.id,
+    account: dailyAccounts()[0]?.id,
     cat: S.categories[0]?.id,
   };
   // Mantém na lista um meio antigo que já não esteja cadastrado.
@@ -271,7 +271,7 @@ function movement(kind = "", editId = "", scope = "single", shared = false) {
       ),
       'onchange="movementFields()"',
     )}
-    ${selectField("account", "Conta financeira", options(S.accounts, t.account || t.payment?.account))}
+    ${selectField("account", "Conta financeira", options(dailyAccounts(t.account || t.payment?.account), t.account || t.payment?.account))}
     ${selectField(
       "card",
       "Cartão",
@@ -289,7 +289,7 @@ function movement(kind = "", editId = "", scope = "single", shared = false) {
         method,
       ),
     )}
-    ${old ? field("payDate", "Data do pagamento", t.payment?.date || today(), "date") + selectField("payAccount", "Conta que pagou", options(S.accounts, t.payment?.account || t.account)) + selectField("payPerson", "Quem pagou", options(S.people, t.payment?.person || t.person)) : ""}
+    ${old ? field("payDate", "Data do pagamento", t.payment?.date || today(), "date") + selectField("payAccount", "Conta que pagou", options(dailyAccounts(t.payment?.account || t.account), t.payment?.account || t.account)) + selectField("payPerson", "Quem pagou", options(S.people, t.payment?.person || t.person)) : ""}
     </div>
     ${shareFields(t, shared)}
     <p id="cardHint" class="muted small">Cartão: a saída de dinheiro ocorrerá ao pagar a fatura.</p>
@@ -304,7 +304,7 @@ function movement(kind = "", editId = "", scope = "single", shared = false) {
           : ""
     }
   </div>
-  <div id="incomeFields" class="full">${selectField("incomeAccount", "Receber em", options(S.accounts, t.account))}</div>
+  <div id="incomeFields" class="full">${selectField("incomeAccount", "Receber em", options(dailyAccounts(t.account), t.account))}</div>
   <div id="transferFields" class="full"><div class="formgrid">
   ${selectField("from", "Conta de origem", options(S.accounts, t.from))}
   ${selectField("to", "Conta de destino", options(S.accounts, t.to))}
@@ -584,7 +584,7 @@ function paymentForm(amount, callback, dues, title = "Registrar pagamento", allo
   modal(
     title,
     `<div class="note">Valor: <strong>${money(amount)}</strong>. O pagamento afeta o saldo da conta na data efetiva.</div><div class="formgrid">
-  ${selectField("account", "Conta de origem", options(S.accounts, S.accounts[0]?.id))}
+  ${selectField("account", "Conta de origem", options(dailyAccounts(), dailyAccounts()[0]?.id))}
   ${selectField("person", "Quem pagou", options(S.people, S.people[0]?.id))}
   ${whenField(dues)}
   <div id="payDateBox">${field("date", "Data efetiva", today(), "date", "required")}</div>

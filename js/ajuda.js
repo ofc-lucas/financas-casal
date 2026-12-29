@@ -86,7 +86,7 @@ function toggleScreenHelp() {
 
 /* Convite para quem ainda não lançou nada. */
 function welcome() {
-  if (ui.page !== "dashboard" || S.transactions.length || S.bills.length || training().done.length) return "";
+  if (ui.page !== "home" || S.transactions.length || S.bills.length || training().done.length) return "";
   return `<section class="card lesson no-print"><h2>👋 Primeira vez aqui?</h2><p>A trilha ensina a usar cada opção do menu, uma etapa por vez, sem precisar saber nada antes.</p><button class="primary" onclick="go('learn')">Começar a trilha</button></section>`;
 }
 

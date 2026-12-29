@@ -214,7 +214,7 @@ function payBill(bid, my) {
       "direct",
     ),
   )}
-  ${selectField("account", "Conta de origem", options(S.accounts, S.accounts[0]?.id))}
+  ${selectField("account", "Conta de origem", options(dailyAccounts(), dailyAccounts()[0]?.id))}
   ${selectField(
     "card",
     "Cartão — se selecionado",

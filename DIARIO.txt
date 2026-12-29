@@ -12,7 +12,7 @@ SITUAÇÃO ATUAL (29/12/2026)
 ---------------------------
 - Todo o trabalho está no branch "melhorias". A main e o site publicado ainda têm a versão antiga.
 - Os dados ficam só no navegador de cada aparelho. Os do casal são reais: pedir backup antes de sugerir apagar algo.
-- O casal está testando a importação das duas planilhas e o fechamento do mês.
+- O casal está testando a importação das duas planilhas, o fechamento do mês e a página inicial nova.
 
 
 PRÓXIMOS PASSOS
@@ -39,6 +39,13 @@ Saldo e fechamento do mês
 - Ao pagar conta de mês anterior, o app pergunta se foi paga no vencimento ou em outra data.
 - Nenhum número deve se repetir dentro do mesmo quadro.
 
+Página inicial e dinheiro guardado
+- A página inicial mostra tudo o que o casal tem hoje. O Dashboard mostra só o mês.
+- Cada lugar com dinheiro é uma conta com tipo: dia a dia, guardado, investimento ou moeda estrangeira.
+- Só contas do dia a dia pagam, recebem e entram na previsão e no fechamento. As outras mudam por transferência.
+- Rendimento muda o valor do investimento, mas não é receita. Há um registro por investimento e mês.
+- A cotação é digitada: o app não busca na internet.
+
 Compras de outras pessoas
 - Não contam como gasto do casal. O que a pessoa devolve é recebimento, não receita.
 
@@ -57,6 +64,11 @@ Importação de planilhas
 
 HISTÓRICO
 ---------
+29/12/2026 - Página inicial e investimentos
+- Tela nova com o total do casal, o dinheiro por pessoa e por lugar. Saldo e previsão saíram do Dashboard.
+- Painel de investimentos: rendimento ou perda por mês, resultado acumulado, gráfico e tabela.
+- Dólar, euro e libra com quantidade e cotação. O fechamento do mês mostra o que foi guardado ou retirado.
+
 29/12/2026 - Diário
 - Criados este diário e o CLAUDE.md, que manda ler o diário no início de cada sessão.
 

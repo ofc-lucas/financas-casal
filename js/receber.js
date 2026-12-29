@@ -191,7 +191,7 @@ function receiveFrom(did) {
   <div class="formgrid">
   ${field("amount", "Valor recebido (R$)", amtInput(sum(open.filter(ticked), (r) => r.open)), "text", 'required inputmode="decimal"')}
   ${field("date", "Data do recebimento", today(), "date", "required")}
-  ${selectField("account", "Conta que recebeu", options(S.accounts, S.accounts[0]?.id))}
+  ${selectField("account", "Conta que recebeu", options(dailyAccounts(), dailyAccounts()[0]?.id))}
   ${field("note", "Observação")}</div>`,
     (f) => {
       const amount = positiveAmount(f);

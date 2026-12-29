@@ -35,6 +35,7 @@ function fresh() {
     imports: [],
     incomes: [],
     plans: [],
+    yields: [],
     goals: [],
     assets: [],
     projects: [],
@@ -100,6 +101,7 @@ function validateState(raw) {
     "imports",
     "incomes",
     "plans",
+    "yields",
   ];
   // Bases gravadas antes da divisão de compras e da importação de planilhas não têm estas listas.
   out.debtors ??= [];
@@ -107,6 +109,7 @@ function validateState(raw) {
   out.imports ??= [];
   out.incomes ??= [];
   out.plans ??= [];
+  out.yields ??= [];
   names.forEach((name) => {
     if (!Array.isArray(out[name])) throw Error("Coleção inválida: " + name);
     const ids = new Set();
@@ -144,6 +147,12 @@ function validateState(raw) {
   out.accounts.forEach((a) => {
     integer(a.opening, "saldo inicial", true);
     if (!has("people", a.person)) throw Error("Titular de conta ausente.");
+    if (a.kind && !["saved", "investment", "currency"].includes(a.kind)) throw Error("Tipo de conta inválido.");
+    if (a.since && !validMY(a.since)) throw Error("Início de conta inválido.");
+    if (a.kind === "currency") {
+      integer(a.units, "quantidade de moeda");
+      if (!["USD", "EUR", "GBP"].includes(a.code)) throw Error("Moeda inválida.");
+    }
   });
   out.categories.forEach((c) => integer(c.budget, "orçamento"));
   out.cards.forEach((c) => {
@@ -268,6 +277,15 @@ function validateState(raw) {
       !has("people", r.person)
     )
       throw Error("Receita recorrente inválida.");
+  });
+  const yields = new Set();
+  out.yields.forEach((y) => {
+    integer(y.amount, "rendimento", true);
+    const key = y.account + "|" + monthOf(y.date || ""),
+      kind = out.accounts.find((a) => a.id === y.account)?.kind;
+    if (!validDate(y.date) || !["investment", "currency"].includes(kind) || yields.has(key))
+      throw Error("Rendimento inválido.");
+    yields.add(key);
   });
   const planned = new Set();
   out.plans.forEach((p) => {

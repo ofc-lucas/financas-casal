@@ -52,7 +52,7 @@ function startImport(file, parsed) {
     to: "",
     paidUntil: addMonth(monthOf(today()), -1),
     person: S.people[0].id,
-    account: S.accounts[0].id,
+    account: (dailyAccounts()[0] || S.accounts[0]).id,
     cardMap: new Map([...cards].map(([key, x]) => [key, matchByName(S.cards, x.name)?.id || "new"])),
     whoMap: new Map(
       [...names].map(([key, x]) => {
@@ -368,7 +368,7 @@ function importChanges(imp, rows) {
       };
     if (r.past && !cash) t.past = true;
     if (r.planned !== undefined) t.planned = r.planned;
-    if (r.kind === "income" || !r.card) t.account = matchByName(S.accounts, r.account || "")?.id || imp.account;
+    if (r.kind === "income" || !r.card) t.account = matchByName(dailyAccounts(), r.account || "")?.id || imp.account;
     if (r.kind === "expense") {
       t.cat = r.cat;
       if (r.card) {
@@ -615,7 +615,7 @@ function importReview() {
   ${select("to", "Importar até", monthOptions(imp.to, "Último mês da planilha"))}
   ${field("paidUntil", "Já está tudo pago até", imp.paidUntil, "month", `onchange="if(validMY(this.value))setImport('paidUntil',this.value)"`)}
   ${select("person", "De quem é a planilha", options(S.people, imp.person))}
-  ${select("account", "Conta das despesas sem cartão", options(S.accounts, imp.account))}
+  ${select("account", "Conta das despesas sem cartão", options(dailyAccounts(imp.account), imp.account))}
   ${field("ignore", "Não importar linhas com estas palavras", imp.ignore, "text", `placeholder="Ex.: rendimentos; transferência" onchange="setImport('ignore',this.value)"`)}
   </div>
   <label><input id="restInstallments" type="checkbox" ${imp.rest ? "checked" : ""} onchange="setImport('rest',this.checked)"> Criar também as parcelas que faltam depois do último mês da planilha</label>

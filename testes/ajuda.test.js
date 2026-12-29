@@ -21,6 +21,7 @@ test("toda caixa e todo indicador têm explicação",()=>{
   app.run(`criar({mode:"credit",card:"c1"});
   applyChanges([put("goals",{id:"g",name:"Minha meta",target:1,deadline:"",account:"a2"}),put("projects",{id:"p",name:"Meu projeto",amount:1,count:1,start:"2026-01-01",end:"",milestones:[]}),put("debtors",{id:"d",name:"Ana"})]);criar({shared:"on",share_d:"50,00"});
   applyChanges([put("incomes",{id:"r",name:"Salário",amount:1,day:5,start:"2026-12",recurrence:"monthly",person:"p1",account:"wallet",active:true})]);
+  applyChanges([put("accounts",{id:"i",name:"Fundo",person:"p1",opening:1,kind:"investment",since:"2026-11"}),put("accounts",{id:"u",name:"Cofre",person:"p1",opening:1,kind:"currency",code:"USD",units:1})]);
   var faltam=[],original=helpFor;helpFor=(t,titulo)=>{const x=original(t,titulo);if(t===BOX_HELP&&!x)faltam.push(titulo);return x};
   startImport("x",{format:"tabs",label:"",rows:[{kind:"expense",amount:1,my:"2026-01",day:1,description:"x",n:0,total:0,card:"V",who:"Ana",sheet:"",warn:""}],checks:[],skipped:[],cards:{}});
   Object.keys(pages).forEach(p=>go(p))`);
@@ -36,7 +37,8 @@ test("toda janela tem explicação",()=>{
   ui.filters.month="";ui.selected.add(S.transactions[2].id);bulkPay();
   S.transactions.push({id:"tarde",kind:"expense",amount:1,date:"2026-01-05",due:"2026-01-05",person:"p1",cat:S.categories[0].id,payment:{date:"2026-12-28",account:"wallet",person:"p1"}});payExpense("tarde");fixPaymentDates("2026-01");invoiceDetails("c1","2026-12");payInvoice("c1","2026-12");editIncome();applyChanges([put("incomes",{id:"r",name:"Salário",amount:1,day:5,start:"2026-12",recurrence:"monthly",person:"p1",account:"wallet",active:true})]);editIncome("r");receiveIncome("r","2026-12");editPlan("2026-12");editBill();editBill("b");payBill("b","2026-12");
   editGoal();editGoal("g");goalTransfer("g",true);goalTransfer("g",false);editAsset();editAsset("x");editProject();editProject("p");
-  bindAvatarPreview=()=>{};editPerson();editPerson("p1");editAccount();editAccount("a2");editCard();editCard("c1");editCategory();editCategory(S.categories[0].id);editMethods();
+  bindAvatarPreview=()=>{};editPerson();editPerson("p1");editAccount();editAccount("a2");applyChanges([put("accounts",{id:"i",name:"Fundo",person:"p1",opening:1,kind:"investment"}),put("accounts",{id:"u",name:"Cofre",person:"p1",opening:1,kind:"currency",code:"USD",units:1})]);
+  moveMoney("i");moveMoney("i",true);editYield("i");updateQuote("u");editCard();editCard("c1");editCategory();editCategory(S.categories[0].id);editMethods();
   applyChanges([put("debtors",{id:"d",name:"Ana"})]);criar({shared:"on",share_d:"50,00"});editDebtor();editDebtor("d");receiveFrom("d");updateCharge=()=>{};chargeDebtor("d");`);
   assert.equal(app.run(`titulos.filter(t=>!helpFor(FORM_HELP,t)).join()`),"");
   // Cada explicação de janela é usada por alguma janela.

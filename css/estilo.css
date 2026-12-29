@@ -356,7 +356,50 @@ td.wrap {
   text-align: center;
   color: var(--muted);
 }
-/* Saldo e previsão no topo do Dashboard */
+/* Página inicial */
+.home-total {
+  display: block;
+  font-size: 34px;
+  line-height: 1.2;
+}
+.home-owners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin-top: 16px;
+}
+.home-owners div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card h3.home-group {
+  display: flex;
+  justify-content: space-between;
+  margin: 22px 0 0;
+  color: var(--muted);
+}
+.home-place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(290px, auto);
+  align-items: center;
+  gap: 8px 18px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.home-place .actions {
+  justify-content: flex-end;
+}
+@media (max-width: 760px) {
+  .home-place {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .home-place .actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+/* Saldo e previsão na página inicial */
 .forecast .kpi {
   border-top: 4px solid var(--primary);
 }

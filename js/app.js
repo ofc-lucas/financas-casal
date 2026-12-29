@@ -2,6 +2,7 @@
 /* Início do app: páginas, menu, mês exibido e desenho da tela. Carregado por último. */
 
 const pages = {
+  home: "🏠 Página inicial",
   dashboard: "📊 Dashboard",
   movements: "📋 Movimentações",
   calendar: "📆 Calendário",
@@ -21,7 +22,7 @@ const pages = {
 };
 
 const ui = {
-  page: "dashboard",
+  page: "home",
   month: monthOf(today()),
   filters: { q: "", month: "current", kind: "", person: "", account: "", card: "", cat: "", status: "" },
   sort: "date",
@@ -31,6 +32,7 @@ const ui = {
   selected: new Set(),
   card: "",
   debtor: "",
+  investment: "",
   chat: [],
   busy: false,
   help: false,
@@ -106,6 +108,7 @@ function drawPage() {
     )
     .join("");
   const views = {
+    home: viewHome,
     dashboard: viewDashboard,
     movements: viewMovements,
     calendar: viewCalendar,

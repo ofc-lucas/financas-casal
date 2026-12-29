@@ -72,13 +72,35 @@ const LESSONS = [
     ],
   },
   {
+    id: "home",
+    page: "home",
+    title: "🏠 Página inicial",
+    goal: "Ver quanto dinheiro vocês têm hoje, em que lugar está e como vão os investimentos.",
+    steps: [
+      "Clique em “＋ Lugar onde há dinheiro” e cadastre cada banco, o dinheiro guardado em espécie, os dólares e os investimentos, com o valor de hoje.",
+      "Escolha o tipo certo. Conta do dia a dia recebe e paga. Os outros tipos guardam dinheiro e ficam fora da previsão e do fechamento do mês.",
+      "Para guardar ou investir, use “Colocar”. Para usar esse dinheiro, use “Retirar”: ele volta para uma conta do dia a dia.",
+      "Uma vez por mês, em “Acompanhar investimentos”, clique em “Rendeu ou perdeu” e informe o resultado de cada um.",
+      "Tem dólares? Clique em “Atualizar cotação” para o valor em reais acompanhar o câmbio.",
+    ],
+    tips: [
+      "Não sabe quanto rendeu? Escolha “Digitar o valor total que o banco mostra” e o programa calcula.",
+      "Registre primeiro o que colocou ou retirou e só depois o rendimento. Assim o dinheiro novo não parece lucro.",
+      "Rendimento aumenta o patrimônio, mas não conta como receita do mês.",
+    ],
+    practice: "Cadastre um lugar onde vocês guardam dinheiro e veja o total mudar.",
+    quiz: [
+      "Você tinha R$ 1.000,00 investidos, colocou mais R$ 200,00 e o banco mostra R$ 1.210,00. Quanto rendeu?",
+      "R$ 10,00. Os R$ 200,00 são dinheiro de vocês, não rendimento.",
+    ],
+  },
+  {
     id: "dashboard",
     page: "dashboard",
     title: "📊 Dashboard",
     goal: "Ver em poucos segundos como está o mês.",
     steps: [
       "Confira o mês no topo da página.",
-      "No alto, veja o saldo de hoje, quanto falta pagar até o fim do mês e quanto deve sobrar depois de pagar tudo.",
       "Em “Fechamento do mês”, veja se o mês ficou positivo ou negativo.",
       "Olhe o aviso de contas vencidas, se aparecer, e resolva pelo botão “Pagar” ao lado de cada uma.",
       "Nos quatro números seguintes, compare quanto vocês gastaram, receberam e efetivamente pagaram, e quanto ainda falta pagar.",
@@ -304,11 +326,12 @@ const LESSONS = [
     goal: "Listar o que vocês têm e o que devem, fora do dia a dia.",
     steps: [
       "Clique em “＋ Item”.",
-      "Escolha “Ativo” para o que vocês têm (carro, imóvel, investimento) ou “Passivo” para o que devem (financiamento, empréstimo).",
+      "Escolha “Ativo” para o que vocês têm (carro ou imóvel) ou “Passivo” para o que devem (financiamento, empréstimo).",
       "Informe o valor de hoje e a data em que consultou esse valor.",
       "De tempos em tempos, edite cada item para atualizar o valor.",
     ],
     tips: [
+      "Dinheiro, dólares e investimentos ficam na Página inicial. Não repita aqui.",
       "Esta lista é separada dos saldos das contas. Mudar algo aqui não altera nenhum saldo.",
       "O programa não atualiza os valores sozinho.",
     ],
@@ -406,8 +429,14 @@ const BOX_HELP = {
   "Importações feitas":
     "Cada importação pode ser desfeita inteira. Os lançamentos dela são excluídos; cartões e pessoas criados continuam cadastrados.",
   // Dashboard, calendário e relatórios
+  "Todo o dinheiro de vocês hoje":
+    "Soma das contas do dia a dia, do dinheiro guardado, dos investimentos e das moedas estrangeiras em reais. Não desconta o que falta pagar nem inclui bens da tela Patrimônio.",
+  "Onde está o dinheiro":
+    "Cada lugar com o valor de hoje. “Colocar” e “Retirar” movem dinheiro entre ele e uma conta do dia a dia, sem contar como gasto ou receita.",
+  "Acompanhar investimentos":
+    "“Você aplicou” é o valor inicial, mais o que colocou, menos o que retirou. O resultado é o valor atual menos o aplicado. A porcentagem do mês é aproximada: compara o resultado com o valor no começo do mês mais o que entrou nele.",
   "Saldo em conta hoje":
-    "Dinheiro que há hoje nas contas de vocês, somando todas. O que está guardado em contas de metas aparece separado. O número só bate com o banco se tudo estiver lançado aqui.",
+    "Dinheiro que há hoje nas contas do dia a dia, somando todas. Dinheiro guardado, metas, investimentos e moedas ficam de fora. O número só bate com o banco se tudo estiver lançado aqui.",
   "Falta pagar até":
     "Tudo o que ainda não foi pago e vence até esta data: contas, despesas e faturas, incluindo as atrasadas. Para ver mais adiante, avance o mês no topo da página.",
   "Previsto sobrar após pagar tudo":
@@ -418,12 +447,12 @@ const BOX_HELP = {
     "Soma das despesas com data neste mês, pagas ou não. Compras no cartão contam no mês da compra; as parceladas, uma parcela por mês. Em compras divididas, entra só a parte de vocês.",
   "Receitas do mês": "Soma das receitas com data neste mês. Transferências entre contas de vocês não entram.",
   "Fechamento do mês":
-    "O valor grande é o que fica nas contas no fim do mês: saldo anterior, mais o que entrou, menos o que saiu e o que ainda falta pagar deste mês. Cada pagamento conta no mês em que foi feito. A frase abaixo compara só as receitas e os gastos do mês, sem o saldo anterior.",
+    "O valor grande é o que fica nas contas no fim do mês: saldo anterior, mais o que entrou, menos o que saiu e o que ainda falta pagar deste mês. O que foi guardado ou investido também é descontado. Cada pagamento conta no mês em que foi feito. A frase abaixo compara só as receitas e os gastos do mês, sem o saldo anterior.",
   "Saídas efetivas do mês":
     "Dinheiro que saiu das contas neste mês, pela data em que cada pagamento foi feito. Inclui faturas pagas. Se você quitou uma conta antiga com a data de hoje, ela aparece no mês de hoje.",
   "Ainda a pagar no período": "Contas, despesas e faturas que vencem neste mês e ainda não foram pagas.",
   "Contas financeiras — saldo no fim do período":
-    "Saldo de cada conta no último dia do mês escolhido: saldo inicial, mais o que entrou, menos o que saiu, contando os lançamentos já registrados até lá. Contas ainda não pagas não são descontadas.",
+    "Saldo de cada conta do dia a dia, ou reserva de meta, no último dia do mês escolhido: saldo inicial, mais o que entrou, menos o que saiu, contando os lançamentos já registrados até lá. Contas ainda não pagas não são descontadas.",
   "Obrigações do período": "O que vence neste mês e ainda falta pagar. Use o botão ao lado para registrar o pagamento.",
   "Gastos e receitas — últimos seis meses":
     "Compara, mês a mês, o que vocês gastaram com o que receberam. O número embaixo é o mês.",
@@ -537,7 +566,7 @@ const FORM_HELP = {
   "Aportar na meta": "Move dinheiro de uma conta para a reserva da meta. Não conta como gasto.",
   "Retirar da meta": "Move dinheiro da reserva da meta para outra conta. Não conta como receita.",
   "Novo item":
-    "Ativo é o que vocês têm, como carro ou investimento. Passivo é o que devem, como um financiamento. Isto não altera o saldo das contas.",
+    "Ativo é o que vocês têm, como carro ou imóvel. Passivo é o que devem, como um financiamento. Isto não altera o saldo das contas.",
   "Editar patrimônio": "Atualize o valor e a data em que você o consultou.",
   "Novo projeto": "Descreva o plano, o custo total e as etapas. Isto não cria despesas nem muda saldos.",
   "Editar projeto": "Ajuste o plano. Etapas mantidas com o mesmo nome continuam marcadas como concluídas.",
@@ -551,7 +580,14 @@ const FORM_HELP = {
     "Marque os itens que a pessoa está pagando: o valor é somado para você. Se ela pagou menos ou mais, corrija o valor. Não lance também como receita.",
   "Enviar cobrança":
     "Escolha até que mês cobrar e confira a mensagem. Ela lista só as compras desta pessoa. A pessoa pode responder com os números dos itens que está pagando.",
-  "Nova conta": "Cadastre um banco, carteira ou poupança. Para cartão de crédito, use a caixa “Cartões”.",
+  "Nova conta":
+    "Cadastre um banco, dinheiro guardado, investimento ou moeda estrangeira. Para cartão de crédito, use a caixa “Cartões”, em Configurações.",
+  "Colocar dinheiro":
+    "Move dinheiro de uma conta do dia a dia para este lugar. Não conta como gasto. Em moeda estrangeira, informe quanto pagou em reais e quanto comprou.",
+  "Retirar dinheiro": "Move dinheiro deste lugar para uma conta do dia a dia. Não conta como receita.",
+  "Rendimento do mês":
+    "Quanto o investimento rendeu ou perdeu no mês. Se preferir, digite o valor total que o banco mostra e o programa calcula a diferença.",
+  "Atualizar cotação": "Informe a cotação de hoje para corrigir o valor em reais. O saldo das contas não muda.",
   "Editar conta": "Mudar o saldo inicial altera o saldo da conta em todos os meses.",
   "Novo cartão":
     "Procure no aplicativo do banco o dia em que a fatura fecha e o dia em que vence. São eles que definem a fatura de cada compra.",
@@ -563,6 +599,7 @@ const FORM_HELP = {
 
 /* Só para campos que costumam gerar dúvida. */
 const FIELD_HELP = {
+  Tipo: "Conta do dia a dia recebe salário e paga contas. Os outros tipos guardam dinheiro: entram no total da página inicial, mas não no saldo para pagar contas.",
   "Data / competência":
     "Data da compra ou do recebimento. O gasto conta no mês desta data, mesmo que seja pago depois. Em receitas e transferências, é o dia em que o dinheiro se move.",
   Pagamento: "Conta financeira: Pix, débito, dinheiro ou boleto. Cartão de crédito: a compra vai para a fatura.",

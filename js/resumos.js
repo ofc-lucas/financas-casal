@@ -1,15 +1,14 @@
 "use strict";
-/* Telas de consulta: Dashboard, calendário, relatório e exportação CSV. */
+/* Previsão de saldo e telas de consulta: Dashboard, calendário, relatório e exportação CSV. */
 
-/* Topo do Dashboard: saldo de hoje, o que falta pagar e o que deve sobrar. */
+/* Página inicial: saldo de hoje, o que falta pagar e o que deve sobrar. */
 function forecastCards() {
   const f = cashForecast(ui.month),
     tone = (v) => (v < 0 ? "bad" : "good"),
     notes = [];
-  if (f.reserved) notes.push(`Guardado em metas, fora desta conta: <strong>${money(f.reserved)}</strong>.`);
   if (f.transfers)
     notes.push(
-      `A sobra já considera <strong>${money(Math.abs(f.transfers))}</strong> em transferências agendadas ${f.transfers < 0 ? "para" : "vindas de"} metas.`,
+      `A sobra já considera <strong>${money(Math.abs(f.transfers))}</strong> em transferências agendadas ${f.transfers < 0 ? "para" : "vindas de"} dinheiro guardado.`,
     );
   if (f.income || f.owed) {
     const coming = [
@@ -30,7 +29,7 @@ function closingBox(my) {
   const c = monthClosing(my),
     later = paidLater(my),
     history = c.pastIncome || c.pastExpenses,
-    onlyHistory = history && !c.cashIn && !c.cashOut,
+    onlyHistory = history && !c.cashIn && !c.cashOut && !c.moved,
     left = onlyHistory ? c.result : c.end - c.toPay,
     tone = left < 0 ? "bad" : "good",
     result =
@@ -39,7 +38,7 @@ function closingBox(my) {
         : c.result
           ? `as receitas passaram os gastos em ${money(c.result)}`
           : "receitas e gastos ficaram iguais";
-  if (!c.income && !c.expenses && !c.cashIn && !c.cashOut && !c.toPay && !later.length)
+  if (!c.income && !c.expenses && !c.cashIn && !c.cashOut && !c.moved && !c.toPay && !later.length)
     return cardBox("Fechamento do mês", empty("Nenhum movimento neste mês."));
   const steps = onlyHistory
     ? [
@@ -50,6 +49,7 @@ function closingBox(my) {
         ["", "Saldo anterior", c.start],
         ["+", "Entrou", c.cashIn],
         ["−", "Saiu", c.cashOut],
+        ...(c.moved ? [c.moved < 0 ? ["−", "Guardado", -c.moved] : ["+", "Retirado do guardado", c.moved]] : []),
         ...(c.toPay ? [["−", "Falta pagar", c.toPay]] : []),
       ];
   return cardBox(
@@ -92,14 +92,22 @@ function viewDashboard() {
       b: sum(S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === m)),
     };
   });
-  return `${forecastCards()}<div class="note">📅 ${esc(labelMY(my))}. Gastos seguem a competência dos lançamentos; fluxo de caixa segue a data efetiva dos pagamentos. Transferências não são despesas.</div>
+  return `<div class="note">📅 ${esc(labelMY(my))}. Gastos seguem a competência dos lançamentos; fluxo de caixa segue a data efetiva dos pagamentos. Transferências não são despesas.</div>
   ${late.length ? `<div class="card warn"><strong>⚠️ ${late.length} obrigação(ões) vencida(s): ${money(sum(late))}</strong></div>` : ""}
   ${earlier.length ? cardBox("Vencidas de meses anteriores", obligationTable(earlier)) : ""}
   ${closingBox(my)}
   ${planBox(my)}
   <div class="grid g4">${kpi("Gastos por competência", money(sum(expenses)))}${kpi("Receitas do mês", money(income), "good")}${kpi("Saídas efetivas do mês", money(out), "bad")}${kpi("Ainda a pagar no período", money(sum(obs)), "warn")}</div>
   <div class="grid g2">
-  ${cardBox("Contas financeiras — saldo no fim do período", S.accounts.map((a) => `<div class="row between"><span>${esc(a.name)} · ${esc(pn(a.person))}</span><strong class="${balance(a.id, onDay(my, 31)) < 0 ? "bad" : "good"}">${money(balance(a.id, onDay(my, 31)))}</strong></div><hr style="border:0;border-top:1px solid var(--border)">`).join("") || empty("Cadastre uma conta."))}
+  ${cardBox(
+    "Contas financeiras — saldo no fim do período",
+    dailyAccounts()
+      .map(
+        (a) =>
+          `<div class="row between"><span>${esc(a.name)} · ${esc(pn(a.person))}</span><strong class="${balance(a.id, onDay(my, 31)) < 0 ? "bad" : "good"}">${money(balance(a.id, onDay(my, 31)))}</strong></div><hr style="border:0;border-top:1px solid var(--border)">`,
+      )
+      .join("") || empty("Cadastre uma conta."),
+  )}
   ${cardBox("Obrigações do período", obligationTable(obs))}
   </div>
   ${receivablesSummary()}

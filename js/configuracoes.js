@@ -50,11 +50,14 @@ function editPerson(pid = "") {
   bindAvatarPreview();
 }
 
-function editAccount(aid = "") {
-  const a = account(aid) || { name: "", opening: 0, person: S.people[0]?.id };
+function editAccount(aid = "", kind = "") {
+  const a = account(aid) || { name: "", opening: 0, person: S.people[0]?.id, kind },
+    old = account(aid),
+    // Moeda tem campos próprios: o tipo só é escolhido no cadastro.
+    kinds = Object.entries(ACCOUNT_KINDS).filter(([key]) => !old || (key === "currency") === (old.kind === "currency"));
   modal(
     aid ? "Editar conta" : "Nova conta",
-    `<div class="formgrid">${field("name", "Nome", a.name, "text", "required")}${selectField("person", "Titular", options(S.people, a.person))}${field("opening", "Saldo inicial (R$)", amtInput(Math.abs(a.opening)), "text", "required")}${selectField(
+    `<div class="formgrid">${field("name", "Nome", a.name, "text", "required")}${selectField("person", "Titular", options(S.people, a.person))}${selectField("kind", "Tipo", simpleOptions(kinds, a.kind || ""), `class="full" onchange="accountFields()"`)}</div><div class="formgrid" data-currency="no">${field("opening", "Saldo inicial (R$)", amtInput(Math.abs(a.opening)), "text")}${selectField(
       "negative",
       "Sinal do saldo inicial",
       simpleOptions(
@@ -64,20 +67,53 @@ function editAccount(aid = "") {
         ],
         a.opening < 0 ? "yes" : "no",
       ),
-    )}</div><div class="note">O saldo inicial antecede todas as movimentações cadastradas. Não deve incluir novamente as receitas registradas.</div>`,
+    )}<div class="note full">O saldo inicial antecede todas as movimentações cadastradas. Não deve incluir novamente as receitas registradas.</div></div>
+    <div class="formgrid" data-currency="yes">${
+      old
+        ? `<div class="note full">Para mudar a quantidade ou a cotação, use “Atualizar cotação” na página inicial.</div>`
+        : `${selectField("code", "Moeda", simpleOptions(Object.entries(CURRENCIES), "USD"))}${field("units", "Quantidade que vocês têm", "", "text", 'inputmode="decimal"')}${field("rate", "Cotação de hoje (R$)", "", "text", 'inputmode="decimal" placeholder="Ex.: 5,43"')}`
+    }</div>`,
     (f) => {
       if (!f.name.trim() || !person(f.person)) throw Error("Nome e titular são obrigatórios.");
+      const type = f.kind || "",
+        currency = type === "currency";
+      if (old && type !== (old.kind || "")) checkKindChange(old, type);
       commit([
         put("accounts", {
           ...a,
           id: aid || id(),
           name: f.name.trim(),
           person: f.person,
-          opening: cents(f.opening) * (f.negative === "yes" ? -1 : 1),
+          kind: type,
+          opening: currency
+            ? old
+              ? old.opening
+              : Math.round(cents(f.units) * readRate(f.rate))
+            : cents(f.opening) * (f.negative === "yes" ? -1 : 1),
+          ...(type && !a.since ? { since: monthOf(today()) } : {}),
+          ...(currency && !old ? { code: f.code, units: cents(f.units) } : {}),
         }),
       ]);
     },
   );
+  accountFields();
+}
+
+/* Conta que recebe ou paga precisa continuar no dia a dia, senão esse dinheiro sairia do fechamento do mês. */
+function checkKindChange(a, type) {
+  const events = cashEvents().filter((e) => e.account === a.id);
+  if (
+    type &&
+    (events.some((e) => !e.transfer) ||
+      S.incomes.some((r) => r.account === a.id) ||
+      S.transactions.some((t) => t.account === a.id))
+  )
+    throw Error(
+      "Esta conta tem receitas ou pagamentos e precisa continuar no dia a dia. Crie outra para o dinheiro guardado.",
+    );
+  if (events.some((e) => e.yield))
+    throw Error("Este investimento tem rendimentos registrados e não pode mudar de tipo.");
+  if (type && dailyAccounts().length === 1 && !a.kind) throw Error("Mantenha pelo menos uma conta do dia a dia.");
 }
 
 function deleteAccount(aid) {
@@ -88,7 +124,7 @@ function deleteAccount(aid) {
     S.transactions.some((t) => [t.account, t.from, t.to].includes(aid))
   ) {
     toast(
-      "Conta vinculada a movimentações, receitas recorrentes ou metas. Mantenha o cadastro ou remova os vínculos primeiro.",
+      "Conta vinculada a movimentações, rendimentos, receitas recorrentes ou metas. Mantenha o cadastro ou remova os vínculos primeiro.",
       true,
     );
     return;

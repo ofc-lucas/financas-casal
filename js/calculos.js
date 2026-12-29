@@ -281,7 +281,58 @@ function cashEvents() {
       receipt: r.id,
     }),
   );
+  // Rendimento ou variação da cotação: muda o valor guardado, mas não é receita nem gasto.
+  S.yields.forEach((y) =>
+    events.push({
+      date: y.date,
+      account: y.account,
+      delta: y.amount,
+      person: account(y.account)?.person,
+      label: "Rendimento: " + an(y.account),
+      transfer: true,
+      yield: true,
+    }),
+  );
   return events;
+}
+
+/* Contas que recebem e pagam. As que têm tipo guardam dinheiro e só mudam por transferência ou rendimento. */
+const dailyAccounts = (keep = "") => S.accounts.filter((a) => !a.kind || a.id === keep);
+
+/* Primeiro mês do investimento: o do cadastro ou o do primeiro movimento, o que vier antes. */
+function investmentStart(a) {
+  return cashEvents()
+    .filter((e) => e.account === a.id)
+    .reduce((my, e) => (monthOf(e.date) < my ? monthOf(e.date) : my), a.since || monthOf(today()));
+}
+
+/* Investimentos mês a mês, do primeiro mês até o atual. O valor inicial conta como aplicado no primeiro mês. */
+function investmentMonths(list) {
+  const now = today(),
+    starts = new Map(list.map((a) => [a.id, investmentStart(a)])),
+    events = cashEvents().filter((e) => starts.has(e.account) && e.date <= now),
+    rows = [];
+  let end = 0,
+    applied = 0;
+  for (let my = [...starts.values()].sort()[0]; my <= monthOf(now); my = addMonth(my, 1)) {
+    const month = events.filter((e) => monthOf(e.date) === my),
+      yields = month.filter((e) => e.yield),
+      result = sum(yields, (e) => e.delta),
+      moved =
+        sum(
+          month.filter((e) => !e.yield),
+          (e) => e.delta,
+        ) +
+        sum(
+          list.filter((a) => starts.get(a.id) === my),
+          (a) => a.opening,
+        ),
+      base = end + Math.max(0, moved);
+    end += moved + result;
+    applied += moved;
+    rows.push({ my, moved, result, registered: yields.length > 0, base, applied, end });
+  }
+  return rows;
 }
 
 function balance(a, until = today()) {
@@ -305,10 +356,11 @@ function realCash(my) {
 
 /* Fechamento do mês: por lançamentos (o que foi gasto e recebido) e nas contas (o que entrou e saiu de fato). */
 function monthClosing(my) {
-  const cash = realCash(my),
+  const daily = new Set(dailyAccounts().map((a) => a.id)),
+    cash = realCash(my).filter((e) => daily.has(e.account)),
     earned = S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === my),
     spent = spentIn(my),
-    end = (m) => sum(S.accounts, (a) => balance(a.id, onDay(m, 31)));
+    end = (m) => sum(dailyAccounts(), (a) => balance(a.id, onDay(m, 31)));
   return {
     income: sum(earned),
     expenses: sum(spent),
@@ -322,6 +374,11 @@ function monthClosing(my) {
     ),
     cashOut: -sum(
       cash.filter((e) => e.delta < 0),
+      (e) => e.delta,
+    ),
+    // Transferências entre as contas do dia a dia se anulam: sobra o que foi guardado (negativo) ou retirado.
+    moved: sum(
+      monthCash(my).filter((e) => e.transfer && daily.has(e.account)),
       (e) => e.delta,
     ),
     end: end(my),
@@ -352,8 +409,8 @@ function paidLater(my) {
   return [...expenses, ...invoices];
 }
 
-/* Conta que guarda dinheiro de meta: não está livre para pagar despesas. */
-const isReserve = (a) => !!a.reserve || S.goals.some((g) => g.account === a.id);
+/* Conta que guarda dinheiro, com tipo próprio ou ligada a uma meta: não está livre para pagar despesas. */
+const isReserve = (a) => !!a.kind || !!a.reserve || S.goals.some((g) => g.account === a.id);
 
 /* Quanto há hoje e quanto sobra depois de pagar tudo o que vence até o fim do mês escolhido.
    Mês passado usa o mês atual, porque o saldo de partida é sempre o de hoje.
