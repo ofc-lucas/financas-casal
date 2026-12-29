@@ -9,6 +9,7 @@ App de controle financeiro para casal. Site estático: HTML, CSS e JavaScript pu
 | Arquivo | Conteúdo |
 |---|---|
 | `DIARIO.txt` | Situação atual, decisões, próximos passos e histórico de mudanças |
+| `PLANO-FIREBASE.md` | Proposta de login e sincronização, ainda não implementada |
 | `CLAUDE.md` | Regras que o Claude lê no início de cada sessão |
 | `index.html` | Estrutura da página e ordem de carregamento dos scripts |
 | `css/estilo.css` | Aparência, celular, tema escuro e impressão |

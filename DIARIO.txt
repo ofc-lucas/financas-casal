@@ -19,7 +19,8 @@ SITUAÇÃO ATUAL (29/12/2026)
 PRÓXIMOS PASSOS
 ---------------
 1. Levar os dados do computador para o site: Exportar JSON em um, Importar JSON no outro.
-2. Planejar o Firebase, para usar os mesmos dados em vários aparelhos. Só implementar com o plano aprovado.
+2. Aprovar o PLANO-FIREBASE.md (login só para o casal e dados iguais nos aparelhos). Nada foi implementado.
+   O repositório só fica privado na última etapa: antes disso, o site atual sairia do ar.
 
 Ideias ainda não aprovadas
 - Projetos com controle de total, pago e pendente por fornecedor.
@@ -72,6 +73,9 @@ Importação de planilhas
 
 HISTÓRICO
 ---------
+29/12/2026 - Plano do Firebase
+- Criado o PLANO-FIREBASE.md, com segurança, etapas, riscos e decisões do casal. O app não mudou.
+
 29/12/2026 - Claude no Assistente IA
 - O Claude virou uma opção de provedor, com lista dos modelos da conta. Gemini e OpenAI continuam.
 - A chave é digitada por quem usa e fica só na memória da aba. Nunca vai para o código, backup ou GitHub.
