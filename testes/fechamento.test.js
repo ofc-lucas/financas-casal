@@ -20,7 +20,7 @@ test("mês negativo aparece no fechamento, com o caminho do dinheiro nas contas"
   assert.deepEqual(app.fecho("2026-01"),[-15000,10000,50000,0,60000]);
   app.run(`pagar("due")`);
   assert.deepEqual(app.fecho("2026-01"),[-15000,10000,50000,65000,-5000]);
-  assert.match(app.run(`closingBox("2026-01")`),/Mês negativo: os gastos passaram as receitas em R\$\s150,00/);
+  assert.match(app.run(`closingBox("2026-01")`),/Mês negativo: faltam R\$\s50,00 nas contas\.[\s\S]*gastos passaram as receitas em R\$\s150,00\. Do mês anterior, sobraram R\$\s100,00/);
   assert.equal(app.run(`paidLater("2026-01").length`),0);
   // O saldo passa para o mês seguinte.
   assert.equal(app.fecho("2026-02")[1],-5000);
@@ -48,4 +48,12 @@ test("quitação lançada com a data de hoje pode ser levada ao mês certo, sem 
   assert.deepEqual(app.fecho("2026-01"),[-15000,10000,50000,65000,-5000]);
   assert.equal(app.run(`balance("wallet",today())`),saldo);
   assert.equal(app.run(`validateState(S);paidLater("2026-01").length`),0);
+});
+
+test("a sobra anunciada já desconta o saldo negativo do mês anterior e o que falta pagar",()=>{
+  const app=janeiro();app.run(`pagar("due");criar({kind:"income",incomeAccount:"wallet",amount:"300,00",date:"2026-02-05"})`);
+  // −50 de janeiro + 300 = 250.
+  assert.match(app.run(`closingBox("2026-02")`),/Mês positivo: sobram R\$\s250,00 nas contas\.[\s\S]*receitas passaram os gastos em R\$\s300,00\. Do mês anterior, faltavam R\$\s50,00/);
+  app.run(`criar({amount:"270,00",date:"2026-02-10",due:"2026-02-10",paid:undefined})`);
+  assert.match(app.run(`closingBox("2026-02")`),/Mês negativo: faltam R\$\s20,00 nas contas depois de pagar o que falta/);
 });
