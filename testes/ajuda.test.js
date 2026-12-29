@@ -35,7 +35,7 @@ test("toda janela tem explicação",()=>{
   invoiceDetails("c1","2026-12");payInvoice("c1","2026-12");editBill();editBill("b");payBill("b","2026-12");
   editGoal();editGoal("g");goalTransfer("g",true);goalTransfer("g",false);editAsset();editAsset("x");editProject();editProject("p");
   bindAvatarPreview=()=>{};editPerson();editPerson("p1");editAccount();editAccount("a2");editCard();editCard("c1");editCategory();editCategory(S.categories[0].id);editMethods();
-  applyChanges([put("debtors",{id:"d",name:"Ana"})]);criar({shared:"on",share_d:"50,00"});editDebtor();editDebtor("d");receiveFrom("d");`);
+  applyChanges([put("debtors",{id:"d",name:"Ana"})]);criar({shared:"on",share_d:"50,00"});editDebtor();editDebtor("d");receiveFrom("d");updateCharge=()=>{};chargeDebtor("d");`);
   assert.equal(app.run(`titulos.filter(t=>!helpFor(FORM_HELP,t)).join()`),"");
   // Cada explicação de janela é usada por alguma janela.
   assert.equal(app.run(`Object.values(FORM_HELP).filter(x=>!titulos.some(t=>helpFor(FORM_HELP,t)===x)).join()`),"");

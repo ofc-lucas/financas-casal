@@ -83,3 +83,33 @@ test("avatar aceita só emoji",()=>{
   assert.equal(run(`AVATARS.every(([e])=>cleanAvatar(e)===e)`),true);
   assert.throws(()=>run(`readAvatar({name:"x",otherAvatar:"abc"})`),/emoji/);
 });
+
+test("recebimento por item abate o item marcado; o que sobra vai para o mais antigo",()=>{
+  const app=abrir();app.run(forro+`;criar({description:"Tênis",amount:"90,00",mode:"credit",card:"c1",shared:"on",share_ana:"90,00"});
+  var tenis=S.transactions.at(-1).id;applyChanges([put("receipts",{id:"r1",debtor:"ana",amount:10000,items:[{tx:tenis,amount:9000}],date:"2026-12-28",account:"wallet",person:"p1"})])`);
+  assert.equal(app.run(`receivables().find(r=>r.tx===tenis).open+"|"+receivables().find(r=>r.debtor==="ana"&&r.description==="x").open`),"0|4000");
+  // Se a compra marcada deixa de existir, o valor continua abatendo as outras.
+  app.run(`applyChanges([del("transactions",tenis)])`);
+  assert.equal(app.run(`falta("ana")`),50000);
+  assert.equal(app.run(`!!validateState(S)`),true);
+  assert.throws(()=>app.run(`var b=clone(S);b.receipts[0].items=[{tx:"x'",amount:1}];validateState(b)`),/Itens/);
+  assert.throws(()=>app.run(`var b=clone(S);b.receipts[0].items=[{tx:"x",amount:10001}];validateState(b)`),/Itens/);
+});
+
+test("compras: parcelas pagas e quantas faltam",()=>{
+  const app=abrir();app.run(forro+`;receber("ana",12000)`);
+  assert.equal(app.run(`JSON.stringify(debtorPurchases(receivables().filter(r=>r.debtor==="ana")).map(p=>[p.paid,p.left,p.open,p.next]))`),`[[2,10,48000,"2027-02-25"]]`);
+});
+
+test("cobrança traz itens, parcelas e total, sem dados do casal nem de outras pessoas",()=>{
+  const app=abrir();
+  app.run(forro.replace(`count:`,`description:"Forro",count:`)+`;criar({description:"Segredo",amount:"77,00",shared:"on",share_bia:"77,00"});criar({description:"Mercado nosso",amount:"33,00"})`);
+  const texto=app.run(`chargeText(debtor("ana"),"2027-01","chave@exemplo")`);
+  for(const x of ["Olá, ana!","1) Forro — parcela 1 de 12: R$ 50,00","Faltam 11 parcelas depois desta","2) Forro — parcela 2 de 12","Faltam 10 parcelas","(atrasada)","Total: R$ 100,00","Pix: chave@exemplo","ainda faltam R$ 500,00"])
+    assert.ok(texto.replace(/\u00a0/g," ").includes(x),x+"\n"+texto);
+  const folha=app.run(`chargeSheet(debtor("ana"),"2027-01")`);
+  for(const x of ["bia","caio","Segredo","Mercado","200,00","2.400","Pessoa 1"]){assert.ok(!texto.includes(x),x);assert.ok(!folha.includes(x),x)}
+  assert.equal((folha.match(/class="tick"/g)||[]).length,2);
+  assert.equal(app.run(`afterText(0)+afterText(1)`),"Última parcelaFalta 1 parcela depois desta");
+  assert.ok(!app.run(`chargeSheet({id:"ana",name:"<img src=x>"},"2027-01","<b>")`).match(/<img|<b>/));
+});

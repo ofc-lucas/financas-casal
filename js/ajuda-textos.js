@@ -121,19 +121,21 @@ const LESSONS = [
   {
     id: "receivables",
     page: "receivables",
-    title: "🤝 A receber",
+    title: "🤝 Compras de outras pessoas",
     goal: "Controlar o que outras pessoas devem a vocês quando usam o cartão ou quando vocês pagam algo por elas.",
     steps: [
       "Clique em “＋ Compra para outra pessoa” e preencha a compra com o valor inteiro, o cartão usado e as parcelas.",
       "Escolha como dividir: igualmente, tudo para as outras pessoas ou digitando cada valor.",
       "Marque quem vai pagar. Se a pessoa não estiver na lista, escreva o nome e clique em “＋ Adicionar pessoa”.",
-      "Quando alguém pagar, clique em “Registrar recebimento” e informe o valor, a data e a conta em que o dinheiro entrou.",
-      "Acompanhe em cada pessoa o que vence no mês, o que está atrasado e o que já foi recebido.",
+      "Para cobrar, clique em “Enviar cobrança”. A mensagem traz cada compra, a parcela, quantas faltam e o total. Envie pelo WhatsApp, copie ou gere um PDF com quadradinhos para a pessoa conferir.",
+      "Quando ela pagar, clique em “Registrar recebimento”, marque os itens pagos e informe a data e a conta em que o dinheiro entrou.",
+      "Para ver uma pessoa só, escolha o nome no alto da tela. Aparecem todas as parcelas e o que ela já pagou.",
     ],
     tips: [
       "A fatura mostra o valor inteiro, porque são vocês que pagam o banco. Nos gastos e no orçamento entra só a parte de vocês.",
       "Não lance o recebimento como receita: ele já aumenta o saldo da conta por aqui.",
-      "A pessoa pode pagar só uma parte ou adiantar. O valor abate primeiro as parcelas mais antigas.",
+      "A pessoa pode pagar só uma parte ou adiantar parcelas: marque os itens e ajuste o valor.",
+      "A cobrança mostra só o que é daquela pessoa. A parte de vocês e a dos outros não aparece.",
       "Para dividir uma compra que já foi lançada, abra “Editar” e marque “Parte desta compra é de outra pessoa”.",
       "Cada parte vence junto com a fatura. Em compras fora do cartão, vence na data de vencimento da despesa.",
     ],
@@ -141,7 +143,7 @@ const LESSONS = [
       "Pense em alguém que usou o cartão de vocês e registre essa compra. Se não houver ninguém, só conheça a tela.",
     quiz: [
       "Uma compra de R$ 400,00 no cartão foi dividida igualmente entre você e 3 irmãos. Quanto aparece na fatura e quanto conta como gasto?",
-      "Na fatura, R$ 400,00. Como gasto de vocês, R$ 100,00. Os outros R$ 300,00 ficam em “A receber”.",
+      "Na fatura, R$ 400,00. Como gasto de vocês, R$ 100,00. Os outros R$ 300,00 ficam em “Compras de outras pessoas”.",
     ],
   },
   {
@@ -409,7 +411,7 @@ const BOX_HELP = {
   "Recebido no mês":
     "O que outras pessoas pagaram a vocês no mês escolhido. Entra no saldo da conta, mas não conta como receita.",
   "Pessoa que deve":
-    "O valor grande é tudo o que falta receber desta pessoa. A lista mostra as próximas parcelas, começando pelas mais antigas.",
+    "O valor grande é tudo o que falta receber desta pessoa. A lista mostra cada compra, quantas parcelas já foram pagas e quantas faltam. “Ver detalhes” abre todas as parcelas, os pagamentos e a edição do cadastro.",
   "A receber de outras pessoas": "Resumo do que devem a vocês por compras feitas no seu cartão ou pagas por vocês.",
   // Orçamento e projeção
   Orçamento: "Soma do limite mensal de todas as categorias.",
@@ -477,13 +479,15 @@ const FORM_HELP = {
   "Novo projeto": "Descreva o plano, o custo total e as etapas. Isto não cria despesas nem muda saldos.",
   "Editar projeto": "Ajuste o plano. Etapas mantidas com o mesmo nome continuam marcadas como concluídas.",
   "Nova pessoa":
-    "Cadastre alguém da casa que gasta, recebe ou é responsável por contas. Quem só deve dinheiro a vocês é cadastrado em “A receber”.",
+    "Cadastre alguém da casa que gasta, recebe ou é responsável por contas. Quem só deve dinheiro a vocês é cadastrado em “Compras de outras pessoas”.",
   "Editar pessoa": "O novo nome e o avatar aparecerão também nos lançamentos antigos.",
   "Cadastrar quem deve":
     "Cadastre quem usa o cartão de vocês ou deve dinheiro a vocês. O avatar ajuda a achar a pessoa na lista.",
   "Editar quem deve": "O novo nome e o avatar aparecerão também nas compras e nos recebimentos antigos.",
   "Registrar recebimento":
-    "Informe quanto a pessoa pagou e em que conta o dinheiro entrou. Pode ser só uma parte ou várias parcelas de uma vez. Não lance também como receita.",
+    "Marque os itens que a pessoa está pagando: o valor é somado para você. Se ela pagou menos ou mais, corrija o valor. Não lance também como receita.",
+  "Enviar cobrança":
+    "Escolha até que mês cobrar e confira a mensagem. Ela lista só as compras desta pessoa. A pessoa pode responder com os números dos itens que está pagando.",
   "Nova conta": "Cadastre um banco, carteira ou poupança. Para cartão de crédito, use a caixa “Cartões”.",
   "Editar conta": "Mudar o saldo inicial altera o saldo da conta em todos os meses.",
   "Novo cartão":
@@ -509,6 +513,8 @@ const FIELD_HELP = {
     "Igualmente: numa compra para 3 pessoas marcadas, o valor é dividido por 4, contando vocês como uma parte. “Tudo é das pessoas marcadas”: nada fica como gasto de vocês.",
   "Ou use outro emoji":
     "Cole ou digite um emoji. No Windows, aperte a tecla Windows e o ponto (.) para abrir a lista. No celular, use o teclado de emojis.",
+  "Sua chave Pix — opcional":
+    "Aparece na mensagem para a pessoa saber para onde mandar o dinheiro. Fica guardada neste programa e no backup para a próxima vez.",
   "Data efetiva": "Dia em que o dinheiro saiu da conta, mesmo que seja diferente do vencimento.",
   "Valor previsto (R$)": "Quanto a conta costuma custar. Ao registrar cada mês, você informa o valor real.",
   Recorrência: "De quanto em quanto tempo a conta se repete, a partir do mês de início.",

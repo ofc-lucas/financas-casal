@@ -123,28 +123,77 @@ function scaleShares(shares, from, to) {
 }
 
 /* Partes de outras pessoas, da mais antiga para a mais nova. Vencem com a fatura ou com a despesa.
-   Os recebimentos de cada pessoa abatem primeiro o que venceu antes; open é o que ainda falta. */
+   Cada recebimento abate primeiro os itens marcados nele; o resto abate o que venceu antes.
+   open é o que ainda falta; purchase é o mesmo em todas as parcelas de uma compra. */
 function receivables() {
   const rows = S.transactions
     .filter((t) => t.shares)
-    .flatMap((t) => {
-      const due = t.card ? onDay(transactionInvoice(t), card(t.card)?.dueDay || 1) : t.due || t.date;
-      return t.shares.map((x) => ({
+    .flatMap((t) =>
+      t.shares.map((x) => ({
         ...x,
+        open: x.amount,
         tx: t.id,
-        due,
-        label: (t.description || "Compra") + (t.group ? ` (${t.installN}/${t.installTotal})` : ""),
-      }));
-    })
-    .sort((a, b) => a.due.localeCompare(b.due));
-  const received = new Map();
-  S.receipts.forEach((r) => received.set(r.debtor, (received.get(r.debtor) || 0) + r.amount));
-  return rows.map((r) => {
-    const used = Math.min(r.amount, received.get(r.debtor) || 0);
-    received.set(r.debtor, (received.get(r.debtor) || 0) - used);
-    const open = r.amount - used;
-    return { ...r, open, status: !open ? "paid" : r.due < today() ? "overdue" : "pending" };
+        purchase: t.group || t.id,
+        due: t.card ? onDay(transactionInvoice(t), card(t.card)?.dueDay || 1) : t.due || t.date,
+        date: t.purchaseDate || t.date,
+        description: t.description || "Compra",
+        n: t.installN || 1,
+        total: t.installTotal || 1,
+      })),
+    )
+    .sort((a, b) => a.due.localeCompare(b.due) || a.date.localeCompare(b.date));
+  const byItem = new Map(rows.map((r) => [r.debtor + "|" + r.tx, r])),
+    rest = new Map();
+  S.receipts.forEach((r) => {
+    let value = r.amount;
+    (r.items || []).forEach((x) => {
+      const row = byItem.get(r.debtor + "|" + x.tx),
+        used = Math.min(row?.open || 0, x.amount, value);
+      if (row) row.open -= used;
+      value -= used;
+    });
+    rest.set(r.debtor, (rest.get(r.debtor) || 0) + value);
   });
+  rows.forEach((r) => {
+    const used = Math.min(r.open, rest.get(r.debtor) || 0);
+    r.open -= used;
+    rest.set(r.debtor, (rest.get(r.debtor) || 0) - used);
+    r.status = !r.open ? "paid" : r.due < today() ? "overdue" : "pending";
+  });
+  return rows;
+}
+
+/* Junta as parcelas de cada compra: quantas já foram pagas e quantas faltam. */
+function debtorPurchases(rows) {
+  const map = new Map();
+  rows.forEach((r) => {
+    if (!map.has(r.purchase))
+      map.set(r.purchase, { description: r.description, date: r.date, amount: 0, open: 0, paid: 0, left: 0, next: "" });
+    const p = map.get(r.purchase);
+    p.amount += r.amount;
+    p.open += r.open;
+    if (r.open) p.left++;
+    else p.paid++;
+    if (r.open && !p.next) p.next = r.due;
+  });
+  return [...map.values()];
+}
+
+/* Itens em aberto de uma pessoa até o fim do mês; after é quantas parcelas da compra ainda faltam depois. */
+function chargeItems(did, my) {
+  const open = receivables().filter((r) => r.debtor === did && r.open);
+  return {
+    items: open
+      .filter((r) => monthOf(r.due) <= my)
+      .map((r) => ({
+        ...r,
+        after: open.filter((x) => x.purchase === r.purchase && x.due > r.due).length,
+      })),
+    later: sum(
+      open.filter((r) => monthOf(r.due) > my),
+      (r) => r.open,
+    ),
+  };
 }
 
 /* Impede que alguém fique com mais recebimentos do que dívidas depois de editar ou excluir compras. */
@@ -158,7 +207,7 @@ function checkReceipts(before, after = []) {
     const received = sum(S.receipts.filter((r) => r.debtor === did));
     if (received > owed(S.transactions, did) - owed(before, did) + owed(after, did))
       throw Error(
-        `${debtorName(did)} ficaria com mais pagamentos do que dívidas. Desfaça o recebimento em “A receber” primeiro.`,
+        `${debtorName(did)} ficaria com mais pagamentos do que dívidas. Desfaça o recebimento em “Compras de outras pessoas” primeiro.`,
       );
   });
 }

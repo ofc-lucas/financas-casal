@@ -1,5 +1,5 @@
 "use strict";
-/* Compras feitas para outras pessoas: divisão no cadastro, tela "A receber" e recebimentos. */
+/* Compras feitas para outras pessoas: divisão no cadastro, tela "Compras de outras pessoas" e recebimentos. */
 
 /* Pessoas criadas no formulário aberto; só são gravadas se a movimentação for salva. */
 let newDebtors = [];
@@ -112,34 +112,46 @@ function sharesNote(t) {
 }
 
 function viewReceivables() {
-  const rows = receivables(),
+  const chosen = debtor(ui.debtor),
+    people = chosen ? [chosen] : S.debtors,
+    rows = receivables().filter((r) => !chosen || r.debtor === chosen.id),
     open = rows.filter((r) => r.open),
     openSum = (list) => sum(list, (r) => r.open),
     inMonth = open.filter((r) => monthOf(r.due) === ui.month),
     late = open.filter((r) => r.status === "overdue"),
-    received = S.receipts.filter((r) => monthOf(r.date) === ui.month);
-  return `<div class="row no-print" style="margin-bottom:14px"><button class="primary" onclick="movement('expense','','single',true)">＋ Compra para outra pessoa</button><button onclick="editDebtor()">＋ Pessoa</button></div>
+    received = S.receipts.filter((r) => monthOf(r.date) === ui.month && (!chosen || r.debtor === chosen.id));
+  return `<div class="row no-print" style="margin-bottom:14px"><select id="debtorFilter" aria-label="Pessoa exibida" style="width:240px" onchange="ui.debtor=this.value;render()">${options(S.debtors, chosen?.id, undefined, "Todas as pessoas")}</select><button class="primary" onclick="movement('expense','','single',true)">＋ Compra para outra pessoa</button><button onclick="editDebtor()">＋ Pessoa</button></div>
   <div class="grid g4">${kpi("Total a receber", money(openSum(open)))}${kpi("A receber no mês", money(openSum(inMonth)), "warn")}${kpi("Recebimentos atrasados", money(openSum(late)), late.length ? "bad" : "good")}${kpi("Recebido no mês", money(sum(received)), "good")}</div>
-  <div class="grid g2">${
-    S.debtors
-      .map((d) => {
-        const mine = open.filter((r) => r.debtor === d.id),
-          lateSum = openSum(mine.filter((r) => r.status === "overdue")),
-          history = S.receipts.filter((r) => r.debtor === d.id).sort((a, b) => b.date.localeCompare(a.date)),
-          shown = mine.slice(0, 6);
-        return cardBox(
-          d.name,
-          `<p class="big">${money(openSum(mine))}</p>${mine.length ? `<p class="small">Neste mês: ${money(openSum(mine.filter((r) => monthOf(r.due) === ui.month)))}${lateSum ? ` · <span class="bad">Atrasado: ${money(lateSum)}</span>` : ""}</p>` : `<p class="small good">Nada a receber.</p>`}
-  <div class="actions no-print"><button class="primary" ${mine.length ? "" : "disabled"} onclick="receiveFrom('${d.id}')">Registrar recebimento</button><button onclick="editDebtor('${d.id}')">Editar</button><button class="danger" onclick="deleteDebtor('${d.id}')">Excluir</button></div>
-  ${shown.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Compra</th><th>Vence</th><th>Falta</th><th>Status</th></tr></thead><tbody>${shown.map((r) => `<tr><td class="wrap">${esc(r.label)}</td><td>${dateBR(r.due)}</td><td>${money(r.open)}</td><td>${badge(r.status, "income")}</td></tr>`).join("")}</tbody></table></div>` : ""}
-  ${mine.length > shown.length ? `<p class="small muted">E mais ${mine.length - shown.length} parcela(s), somando ${money(openSum(mine.slice(shown.length)))}.</p>` : ""}
-  ${history.length ? `<h3>Já recebido</h3>${history.map((r) => `<div class="row between small"><span>${dateBR(r.date)} · ${esc(an(r.account))}${r.note ? " · " + esc(r.note) : ""}</span><span>${money(r.amount)} <button class="no-print" onclick="undoReceipt('${r.id}')">Desfazer</button></span></div>`).join("")}` : ""}`,
-          "Pessoa que deve",
-          avatar(d),
-        );
-      })
+  <div class="${chosen ? "" : "grid g2"}">${
+    people
+      .map((d) =>
+        debtorCard(
+          d,
+          rows.filter((r) => r.debtor === d.id),
+          !!chosen,
+        ),
+      )
       .join("") || empty("Ninguém cadastrado. Use “Compra para outra pessoa” para registrar um cartão emprestado.")
   }</div>`;
+}
+
+/* Cartão de uma pessoa; detailed mostra também as parcelas uma a uma e o que ela já pagou. */
+function debtorCard(d, rows, detailed) {
+  const open = rows.filter((r) => r.open),
+    openSum = (list) => money(sum(list, (r) => r.open)),
+    late = open.filter((r) => r.status === "overdue"),
+    purchases = debtorPurchases(rows).filter((p) => detailed || p.open),
+    history = S.receipts.filter((r) => r.debtor === d.id).sort((a, b) => b.date.localeCompare(a.date));
+  return cardBox(
+    d.name,
+    `<p class="big">${openSum(open)}</p>${open.length ? `<p class="small">Neste mês: ${openSum(open.filter((r) => monthOf(r.due) === ui.month))}${late.length ? ` · <span class="bad">Atrasado: ${openSum(late)}</span>` : ""}</p>` : `<p class="small good">Nada a receber.</p>`}
+  <div class="actions no-print"><button class="primary" ${open.length ? "" : "disabled"} onclick="chargeDebtor('${d.id}')">Enviar cobrança</button><button ${open.length ? "" : "disabled"} onclick="receiveFrom('${d.id}')">Registrar recebimento</button>${detailed ? "" : `<button onclick="ui.debtor='${d.id}';render()">Ver detalhes</button>`}${detailed || !rows.length ? `<button onclick="editDebtor('${d.id}')">Editar</button><button class="danger" onclick="deleteDebtor('${d.id}')">Excluir</button>` : ""}</div>
+  ${purchases.length ? `<h3>Compras</h3><div class="scroll"><table class="stack"><thead><tr><th>Compra</th>${detailed ? "<th>Data</th>" : ""}<th>Pagas</th><th>Faltam</th><th>Falta pagar</th></tr></thead><tbody>${purchases.map((p) => `<tr><td class="wrap">${esc(p.description)}</td>${detailed ? `<td>${dateBR(p.date)}</td>` : ""}<td>${p.paid} de ${p.paid + p.left}</td><td>${p.left ? `${p.left} ${p.left === 1 ? "parcela" : "parcelas"}` : "Quitada"}</td><td>${money(p.open)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+  ${detailed && open.length ? `<h3>Próximas parcelas</h3><div class="scroll"><table class="stack"><thead><tr><th>Compra</th><th>Parcela</th><th>Vence</th><th>Valor</th><th>Status</th></tr></thead><tbody>${open.map((r) => `<tr><td class="wrap">${esc(r.description)}</td><td>${r.n} de ${r.total}</td><td>${dateBR(r.due)}</td><td>${money(r.open)}${r.open < r.amount ? `<br><small class="muted">resta de ${money(r.amount)}</small>` : ""}</td><td>${badge(r.status, "income")}</td></tr>`).join("")}</tbody></table></div>` : ""}
+  ${detailed && history.length ? `<h3>Já recebido</h3>${history.map((r) => `<div class="row between small"><span>${dateBR(r.date)} · ${esc(an(r.account))}${r.note ? " · " + esc(r.note) : ""}</span><span>${money(r.amount)} <button class="no-print" onclick="undoReceipt('${r.id}')">Desfazer</button></span></div>`).join("")}` : ""}`,
+    "Pessoa que deve",
+    avatar(d),
+  );
 }
 
 /* Resumo no Dashboard; só aparece quando há algo a receber. */
@@ -158,20 +170,26 @@ function receivablesSummary() {
       })
       .join(
         "",
-      )}</tbody></table></div><div class="row no-print" style="margin-top:10px"><button onclick="go('receivables')">Abrir “A receber”</button></div>`,
+      )}</tbody></table></div><div class="row no-print" style="margin-top:10px"><button onclick="go('receivables')">Abrir “Compras de outras pessoas”</button></div>`,
   );
 }
+
+/* Mês sugerido para cobrar: o da tela ou, se nada vence até ele, o da próxima parcela. */
+const chargeMonth = (open) => (monthOf(open[0].due) > ui.month ? monthOf(open[0].due) : ui.month);
 
 function receiveFrom(did) {
   const d = debtor(did),
     open = receivables().filter((r) => r.debtor === did && r.open);
   if (!open.length) return;
   const total = sum(open, (r) => r.open),
-    due = open.filter((r) => monthOf(r.due) <= ui.month);
+    until = chargeMonth(open),
+    ticked = (r) => monthOf(r.due) <= until;
   modal(
     "Registrar recebimento de " + d.name,
-    `<div class="note">Falta receber <strong>${money(total)}</strong>${due.length ? `, sendo ${money(sum(due, (r) => r.open))} até ${esc(labelMY(ui.month))}` : ""}. O valor abate primeiro as parcelas mais antigas.</div><div class="formgrid">
-  ${field("amount", "Valor recebido (R$)", amtInput(sum(due.length ? due : [open[0]], (r) => r.open)), "text", 'required inputmode="decimal"')}
+    `<div class="note">Falta receber <strong>${money(total)}</strong>. Marque o que está sendo pago. Se o valor for menor que a soma, ele abate os itens marcados na ordem da lista; se for maior, o resto abate as parcelas mais antigas.</div>
+  <fieldset class="items"><legend>O que está sendo pago</legend>${open.map((r) => `<label><input type="checkbox" name="item_${r.tx}" data-open="${r.open}" ${ticked(r) ? "checked" : ""} onchange="sumItems()"><span>${esc(r.description)}${r.total > 1 ? ` · ${r.n} de ${r.total}` : ""}<br><small class="${r.status === "overdue" ? "bad" : "muted"}">Vence ${dateBR(r.due)}</small></span><strong>${money(r.open)}</strong></label>`).join("")}</fieldset>
+  <div class="formgrid">
+  ${field("amount", "Valor recebido (R$)", amtInput(sum(open.filter(ticked), (r) => r.open)), "text", 'required inputmode="decimal"')}
   ${field("date", "Data do recebimento", today(), "date", "required")}
   ${selectField("account", "Conta que recebeu", options(S.accounts, S.accounts[0]?.id))}
   ${field("note", "Observação")}</div>`,
@@ -179,12 +197,22 @@ function receiveFrom(did) {
       const amount = positiveAmount(f);
       if (!account(f.account) || !validDate(f.date)) throw Error("Preencha a conta e a data.");
       if (amount > total) throw Error(`O valor passa do que falta receber: ${money(total)}.`);
+      let rest = amount;
+      const items = open
+        .filter((r) => f["item_" + r.tx])
+        .map((r) => {
+          const used = Math.min(rest, r.open);
+          rest -= used;
+          return { tx: r.tx, amount: used };
+        })
+        .filter((x) => x.amount);
       commit(
         [
           put("receipts", {
             id: id(),
             debtor: did,
             amount,
+            items,
             date: f.date,
             account: f.account,
             person: account(f.account).person,
@@ -196,6 +224,122 @@ function receiveFrom(did) {
     },
     "Confirmar recebimento",
   );
+}
+
+function sumItems() {
+  $("#amount").value = amtInput(
+    sum([...document.querySelectorAll("[data-open]:checked")], (x) => Number(x.dataset.open)),
+  );
+}
+
+/* Texto da cobrança. Mostra só o que é da pessoa: nada do casal nem de outras pessoas. */
+function chargeText(d, my, pix = "") {
+  const { items, later } = chargeItems(d.id, my);
+  return [
+    `Olá, ${d.name}! Segue o que falta acertar até ${labelMY(my)}:`,
+    "",
+    ...items.flatMap((r, j) => [
+      `${j + 1}) ${r.description}${r.total > 1 ? ` — parcela ${r.n} de ${r.total}` : ""}: ${money(r.open)}`,
+      `    Compra de ${dateBR(r.date)}, vence em ${dateBR(r.due)}${r.status === "overdue" ? " (atrasada)" : ""}${r.open < r.amount ? `, resta de ${money(r.amount)}` : ""}`,
+      ...(r.total > 1 ? [`    ${afterText(r.after)}`] : []),
+    ]),
+    "",
+    `Total: ${money(sum(items, (r) => r.open))}`,
+    ...(pix ? [`Pix: ${pix}`] : []),
+    ...(later ? ["", `Nos meses seguintes ainda faltam ${money(later)}.`] : []),
+    "",
+    "Confira os itens e me responda com os números que você está pagando.",
+  ].join("\n");
+}
+
+const afterText = (n) =>
+  !n ? "Última parcela" : n === 1 ? "Falta 1 parcela depois desta" : `Faltam ${n} parcelas depois desta`;
+
+function chargeDebtor(did) {
+  const d = debtor(did),
+    open = receivables().filter((r) => r.debtor === did && r.open);
+  if (!open.length) return;
+  const months = [...new Set([...open.map((r) => monthOf(r.due)), chargeMonth(open)])].sort();
+  modal(
+    "Enviar cobrança para " + d.name,
+    `<div class="formgrid">
+  ${selectField(
+    "until",
+    "Cobrar o que vence até",
+    simpleOptions(
+      months.map((m) => [m, labelMY(m)]),
+      chargeMonth(open),
+    ),
+    'onchange="updateCharge()"',
+  )}
+  ${field("pix", "Sua chave Pix — opcional", S.settings.pix || "", "text", 'maxlength="100" autocomplete="off" oninput="updateCharge()"')}</div>
+  <label for="chargeMessage">Mensagem — pode editar antes de enviar</label><textarea id="chargeMessage" rows="12" data-debtor="${did}"></textarea>
+  <div class="row charge"><button type="button" class="primary" onclick="sendWhatsApp()">Abrir no WhatsApp</button><button type="button" onclick="copyCharge()">Copiar mensagem</button><button type="button" onclick="printCharge()">Folha de conferência / PDF</button></div>
+  <p class="small muted">O WhatsApp abre com a mensagem pronta e você escolhe o contato. Nada é enviado sem a sua confirmação lá.</p>`,
+    () => {
+      rememberPix();
+      closeModal();
+    },
+    "Concluir",
+  );
+  updateCharge();
+}
+
+function updateCharge() {
+  const box = $("#chargeMessage");
+  box.value = chargeText(debtor(box.dataset.debtor), $("#until").value, $("#pix").value.trim());
+}
+
+/* Guarda a chave para a próxima cobrança. */
+function rememberPix() {
+  const pix = $("#pix").value.trim();
+  if (pix !== (S.settings.pix || "")) save([setField("settings", { ...S.settings, pix })]);
+}
+
+function sendWhatsApp() {
+  rememberPix();
+  window.open("https://wa.me/?text=" + encodeURIComponent($("#chargeMessage").value), "_blank", "noopener");
+}
+
+async function copyCharge() {
+  rememberPix();
+  const box = $("#chargeMessage");
+  try {
+    await navigator.clipboard.writeText(box.value);
+    toast("Mensagem copiada.");
+  } catch (e) {
+    box.focus();
+    box.select();
+    toast("Mensagem selecionada. Use Ctrl+C, ou “Copiar” no celular.");
+  }
+}
+
+/* Folha com quadradinhos para a pessoa conferir. Só aparece na impressão. */
+function chargeSheet(d, my, pix = "") {
+  const { items, later } = chargeItems(d.id, my);
+  return `<h1>Compras de ${esc(d.name)}</h1><p>O que falta acertar até ${esc(labelMY(my))}. Gerado em ${dateBR(today())}.</p>
+  <table><thead><tr><th>Conferi</th><th>Nº</th><th>Compra</th><th>Data</th><th>Parcela</th><th>Depois desta</th><th>Vence</th><th>Valor</th></tr></thead><tbody>${items.map((r, j) => `<tr><td><span class="tick"></span></td><td>${j + 1}</td><td>${esc(r.description)}</td><td>${dateBR(r.date)}</td><td>${r.total > 1 ? `${r.n} de ${r.total}` : "Única"}</td><td>${r.after ? `Faltam ${r.after}` : "—"}</td><td>${dateBR(r.due)}${r.status === "overdue" ? "<br>Atrasada" : ""}</td><td>${money(r.open)}${r.open < r.amount ? `<br><small>resta de ${money(r.amount)}</small>` : ""}</td></tr>`).join("")}</tbody></table>
+  <p class="sheet-total">Total a pagar: ${money(sum(items, (r) => r.open))}</p>${pix ? `<p>Pix: <strong>${esc(pix)}</strong></p>` : ""}${later ? `<p>Nos meses seguintes ainda faltam ${money(later)}.</p>` : ""}`;
+}
+
+function printCharge() {
+  rememberPix();
+  const d = debtor($("#chargeMessage").dataset.debtor),
+    title = document.title;
+  $("#sheet").innerHTML = chargeSheet(d, $("#until").value, $("#pix").value.trim());
+  document.body.classList.add("print-sheet");
+  // O título vira o nome sugerido para o PDF.
+  document.title = "Compras de " + d.name;
+  window.addEventListener(
+    "afterprint",
+    () => {
+      document.body.classList.remove("print-sheet");
+      $("#sheet").innerHTML = "";
+      document.title = title;
+    },
+    { once: true },
+  );
+  window.print();
 }
 
 function undoReceipt(rid) {

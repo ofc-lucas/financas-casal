@@ -201,6 +201,12 @@ function validateState(raw) {
     if (r.amount <= 0 || !has("debtors", r.debtor) || !has("accounts", r.account) || !has("people", r.person))
       throw Error("Recebimento inválido.");
     if (!validDate(r.date)) throw Error("Data de recebimento inválida.");
+    if (r.items !== undefined) {
+      if (!Array.isArray(r.items) || r.items.some((x) => !safeId(x?.tx)))
+        throw Error("Itens de recebimento inválidos.");
+      r.items.forEach((x) => integer(x.amount, "item de recebimento"));
+      if (sum(r.items) > r.amount) throw Error("Itens maiores que o recebimento.");
+    }
     owed.set(r.debtor, (owed.get(r.debtor) || 0) - r.amount);
   });
   if ([...owed.values()].some((x) => x < 0)) throw Error("Recebimento superior ao total devido.");
@@ -254,6 +260,7 @@ function validateState(raw) {
     throw Error("Meios de pagamento inválidos.");
   out.settings = {
     dark: !!out.settings?.dark,
+    pix: String(out.settings?.pix || "").slice(0, 100),
     aiProvider: out.settings?.aiProvider === "openai" ? "openai" : "gemini",
     aiModel: String(out.settings?.aiModel || ""),
     aiEndpoint: validEndpoint(out.settings?.aiEndpoint) ? out.settings.aiEndpoint : "",
