@@ -247,6 +247,40 @@ function realCash(my) {
   return monthCash(my).filter((e) => !e.transfer);
 }
 
+/* Conta que guarda dinheiro de meta: não está livre para pagar despesas. */
+const isReserve = (a) => !!a.reserve || S.goals.some((g) => g.account === a.id);
+
+/* Quanto há hoje e quanto sobra depois de pagar tudo o que vence até o fim do mês escolhido.
+   Mês passado usa o mês atual, porque o saldo de partida é sempre o de hoje.
+   left só conta com dinheiro que já existe; expected soma o que ainda deve entrar. */
+function cashForecast(my) {
+  const now = today(),
+    until = my > monthOf(now) ? my : monthOf(now),
+    end = onDay(until, 31),
+    free = new Set(S.accounts.filter((a) => !isReserve(a)).map((a) => a.id)),
+    events = cashEvents(),
+    delta = (list) => sum(list, (e) => e.delta),
+    opening = (reserve) =>
+      sum(
+        S.accounts.filter((a) => free.has(a.id) !== reserve),
+        (a) => a.opening,
+      );
+  const past = events.filter((e) => e.date <= now),
+    // Já registrado com data futura: ainda não está no saldo de hoje.
+    next = events.filter((e) => e.date > now && e.date <= end && free.has(e.account));
+  const balanceNow = opening(false) + delta(past.filter((e) => free.has(e.account))),
+    reserved = opening(true) + delta(past.filter((e) => !free.has(e.account))),
+    toPay = sum(obligationsBetween("0000-01", until)) - delta(next.filter((e) => !e.transfer && e.delta < 0)),
+    transfers = delta(next.filter((e) => e.transfer)),
+    left = balanceNow - toPay + transfers,
+    income = delta(next.filter((e) => !e.transfer && e.delta > 0)),
+    owed = sum(
+      receivables().filter((r) => r.due <= end),
+      (r) => r.open,
+    );
+  return { end, balanceNow, reserved, toPay, transfers, left, income, owed, expected: left + income + owed };
+}
+
 function availableCard(cid) {
   return (
     (card(cid)?.limit || 0) -

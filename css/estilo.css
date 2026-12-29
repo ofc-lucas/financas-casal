@@ -356,6 +356,13 @@ td.wrap {
   text-align: center;
   color: var(--muted);
 }
+/* Saldo e previsão no topo do Dashboard */
+.forecast .kpi {
+  border-top: 4px solid var(--primary);
+}
+.forecast .kpi strong {
+  font-size: 27px;
+}
 /* Avatares */
 .who {
   display: inline-flex;
@@ -805,6 +812,12 @@ body.blocked main {
     order: 1;
     flex: 1 1 60%;
     font-size: 14px;
+  }
+  .forecast {
+    gap: 8px;
+  }
+  .forecast .kpi {
+    padding: 8px 14px;
   }
   header #helpBtn {
     order: 1;

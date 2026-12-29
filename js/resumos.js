@@ -1,6 +1,29 @@
 "use strict";
 /* Telas de consulta: Dashboard, calendário, relatório e exportação CSV. */
 
+/* Topo do Dashboard: saldo de hoje, o que falta pagar e o que deve sobrar. */
+function forecastCards() {
+  const f = cashForecast(ui.month),
+    tone = (v) => (v < 0 ? "bad" : "good"),
+    notes = [];
+  if (f.reserved) notes.push(`Guardado em metas, fora desta conta: <strong>${money(f.reserved)}</strong>.`);
+  if (f.transfers)
+    notes.push(
+      `A sobra já considera <strong>${money(Math.abs(f.transfers))}</strong> em transferências agendadas ${f.transfers < 0 ? "para" : "vindas de"} metas.`,
+    );
+  if (f.income || f.owed) {
+    const coming = [
+      f.income ? `${money(f.income)} de entradas já lançadas` : "",
+      f.owed ? `${money(f.owed)} que outras pessoas devem` : "",
+    ].filter(Boolean);
+    notes.push(
+      `Ainda devem entrar ${coming.join(" e ")}. Se tudo entrar, sobram <strong class="${tone(f.expected)}">${money(f.expected)}</strong>.`,
+    );
+  }
+  return `<div class="grid g3 forecast">${kpi("Saldo em conta hoje", money(f.balanceNow), tone(f.balanceNow))}${kpi("Falta pagar até " + dateBR(f.end), money(f.toPay), "warn")}${kpi("Previsto sobrar após pagar tudo", money(f.left), tone(f.left))}</div>
+  ${notes.length ? `<div class="note">${notes.join("<br>")}</div>` : ""}`;
+}
+
 function viewDashboard() {
   const my = ui.month,
     expenses = spentIn(my),
@@ -24,7 +47,7 @@ function viewDashboard() {
       b: sum(S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === m)),
     };
   });
-  return `<div class="note">📅 ${esc(labelMY(my))}. Gastos seguem a competência dos lançamentos; fluxo de caixa segue a data efetiva dos pagamentos. Transferências não são despesas.</div>
+  return `${forecastCards()}<div class="note">📅 ${esc(labelMY(my))}. Gastos seguem a competência dos lançamentos; fluxo de caixa segue a data efetiva dos pagamentos. Transferências não são despesas.</div>
   ${late.length ? `<div class="card warn"><strong>⚠️ ${late.length} obrigação(ões) vencida(s): ${money(sum(late))}</strong></div>` : ""}
   ${earlier.length ? cardBox("Vencidas de meses anteriores", obligationTable(earlier)) : ""}
   <div class="grid g4">${kpi("Gastos por competência", money(sum(expenses)))}${kpi("Receitas do mês", money(income), "good")}${kpi("Saídas efetivas do mês", money(out), "bad")}${kpi("Ainda a pagar no período", money(sum(obs)), "warn")}</div>

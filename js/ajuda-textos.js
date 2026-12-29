@@ -78,8 +78,9 @@ const LESSONS = [
     goal: "Ver em poucos segundos como está o mês.",
     steps: [
       "Confira o mês no topo da página.",
+      "No alto, veja o saldo de hoje, quanto falta pagar até o fim do mês e quanto deve sobrar depois de pagar tudo.",
       "Olhe primeiro o aviso de contas vencidas, se aparecer, e resolva pelo botão “Pagar” ao lado de cada uma.",
-      "Nos quatro números do alto, compare quanto vocês gastaram, receberam e efetivamente pagaram, e quanto ainda falta pagar.",
+      "Nos quatro números seguintes, compare quanto vocês gastaram, receberam e efetivamente pagaram, e quanto ainda falta pagar.",
       "Em “Contas financeiras”, veja quanto terá cada conta no fim do mês escolhido.",
       "Nos gráficos, compare os últimos seis meses e veja que categorias passaram do orçamento.",
     ],
@@ -350,6 +351,12 @@ const LESSONS = [
 
 const BOX_HELP = {
   // Dashboard, calendário e relatórios
+  "Saldo em conta hoje":
+    "Dinheiro que há hoje nas contas de vocês, somando todas. O que está guardado em contas de metas aparece separado. O número só bate com o banco se tudo estiver lançado aqui.",
+  "Falta pagar até":
+    "Tudo o que ainda não foi pago e vence até esta data: contas, despesas e faturas, incluindo as atrasadas. Para ver mais adiante, avance o mês no topo da página.",
+  "Previsto sobrar após pagar tudo":
+    "Saldo de hoje menos o que falta pagar. Conta só com o dinheiro que já existe. Compras e receitas ainda não lançadas não entram. Negativo quer dizer que o saldo de hoje não basta.",
   "Vencidas de meses anteriores":
     "Contas e faturas de meses passados sem pagamento registrado. Se você já pagou, clique em “Pagar” e informe a data em que pagou.",
   "Gastos por competência":
