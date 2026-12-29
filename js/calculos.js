@@ -1,0 +1,406 @@
+"use strict";
+/* Regras financeiras: faturas, saldos, pendências, parcelas e projeção. Não mexe na tela.
+   Despesa representa compromisso; pagamento representa saída de caixa.
+   Cartões são liquidados através de pagamentos de fatura. */
+
+/* Faturas: compra no dia do fechamento vai para a próxima fatura.
+   Em meses curtos, o fechamento é o último dia do mês.
+   Se vencimento for depois do fechamento, ocorre no mesmo mês; caso contrário, no seguinte.
+*/
+function invoiceMonth(date, c) {
+  const my = monthOf(date),
+    day = +date.slice(8, 10),
+    cycle = day < +onDay(my, c.closeDay).slice(8) ? my : addMonth(my, 1);
+  return c.dueDay > c.closeDay ? cycle : addMonth(cycle, 1);
+}
+
+function transactionInvoice(t) {
+  return t.invoiceMY || invoiceMonth(t.date, card(t.card));
+}
+
+const invoiceKey = (cid, my) => cid + "|" + my;
+
+function invoice(cid, my) {
+  const c = card(cid),
+    items = S.transactions.filter((t) => t.kind === "expense" && t.card === cid && transactionInvoice(t) === my);
+  const total = sum(items),
+    payments = S.invoicePayments.filter((p) => p.card === cid && p.my === my),
+    paid = sum(payments);
+  return {
+    card: cid,
+    my,
+    items,
+    total,
+    paid,
+    balance: Math.max(0, total - paid),
+    payments,
+    due: onDay(my, c?.dueDay || 1),
+  };
+}
+
+function invoiceStatus(i) {
+  return !i.total ? "empty" : i.balance === 0 ? "paid" : i.due < today() ? "overdue" : "pending";
+}
+
+/* Totais de todas as faturas em uma única passagem. Para consultar muitas de uma vez, é bem mais rápido que invoice(). */
+function invoiceTotals() {
+  const map = new Map();
+  const at = (cid, my) => {
+    const key = invoiceKey(cid, my);
+    if (!map.has(key))
+      map.set(key, { card: cid, my, total: 0, paid: 0, balance: 0, due: onDay(my, card(cid)?.dueDay || 1) });
+    return map.get(key);
+  };
+  S.transactions.forEach((t) => {
+    if (t.kind === "expense" && t.card) at(t.card, transactionInvoice(t)).total += t.amount;
+  });
+  S.invoicePayments.forEach((p) => {
+    at(p.card, p.my).paid += p.amount;
+  });
+  map.forEach((i) => {
+    i.balance = Math.max(0, i.total - i.paid);
+  });
+  return map;
+}
+
+/* Em listas, passe totals=invoiceTotals() para não recalcular a fatura a cada linha. */
+function status(t, totals = null) {
+  if (t.kind !== "expense") return t.date > today() ? "pending" : "paid";
+  if (t.card) {
+    const my = transactionInvoice(t);
+    return invoiceStatus(totals?.get(invoiceKey(t.card, my)) || invoice(t.card, my));
+  }
+  if (t.payment) return "paid";
+  return (t.due || t.date) < today() ? "overdue" : "pending";
+}
+
+const spentOn = (cid, expenses) => sum(expenses.filter((t) => t.cat === cid));
+
+function spentIn(my) {
+  return S.transactions.filter((t) => t.kind === "expense" && monthOf(t.date) === my);
+}
+
+function cashEvents() {
+  const events = [];
+  S.transactions.forEach((t) => {
+    if (t.kind === "income")
+      events.push({
+        date: t.date,
+        account: t.account,
+        delta: t.amount,
+        person: t.person,
+        label: t.description || "Receita",
+        tx: t.id,
+      });
+    if (t.kind === "transfer") {
+      events.push({
+        date: t.date,
+        account: t.from,
+        delta: -t.amount,
+        person: account(t.from)?.person,
+        label: t.description || "Transferência",
+        tx: t.id,
+        transfer: true,
+      });
+      events.push({
+        date: t.date,
+        account: t.to,
+        delta: t.amount,
+        person: account(t.to)?.person,
+        label: t.description || "Transferência",
+        tx: t.id,
+        transfer: true,
+      });
+    }
+    if (t.kind === "expense" && !t.card && t.payment)
+      events.push({
+        date: t.payment.date,
+        account: t.payment.account,
+        delta: -t.amount,
+        person: t.payment.person,
+        label: t.description || "Despesa",
+        tx: t.id,
+      });
+  });
+  S.invoicePayments.forEach((p) =>
+    events.push({
+      date: p.date,
+      account: p.account,
+      delta: -p.amount,
+      person: p.person,
+      label: "Pagamento de fatura " + cn(p.card),
+      payment: p.id,
+    }),
+  );
+  return events;
+}
+
+function balance(a, until = today()) {
+  return (
+    (account(a)?.opening || 0) +
+    sum(
+      cashEvents().filter((e) => e.account === a && e.date <= until),
+      (e) => e.delta,
+    )
+  );
+}
+
+function monthCash(my) {
+  return cashEvents().filter((e) => monthOf(e.date) === my);
+}
+
+/* Entradas e saídas reais: mover dinheiro entre contas próprias não conta. */
+function realCash(my) {
+  return monthCash(my).filter((e) => !e.transfer);
+}
+
+function availableCard(cid) {
+  return (
+    (card(cid)?.limit || 0) -
+    sum(
+      [...invoiceTotals().values()].filter((i) => i.card === cid),
+      (i) => i.balance,
+    )
+  );
+}
+
+function recurrenceStep(rec) {
+  return { monthly: 1, quarterly: 3, annual: 12, once: 0 }[rec] ?? 1;
+}
+
+function activeBill(b, my) {
+  if (!b.active || my < b.start || (b.end && my > b.end)) return false;
+  const d = monthDiff(b.start, my),
+    step = recurrenceStep(b.recurrence);
+  if (b.recurrence === "once") return d === 0;
+  if (d < 0 || d % step) return false;
+  return !b.count || d / step < b.count;
+}
+
+function billTx(bid, my) {
+  return S.transactions.find((t) => t.billId === bid && t.billMY === my);
+}
+
+function billsFor(my) {
+  return S.bills.filter((b) => activeBill(b, my));
+}
+
+function billOccurrenceStatus(b, my) {
+  const t = billTx(b.id, my);
+  if (t) return status(t);
+  return onDay(my, b.dueDay) < today() ? "overdue" : "pending";
+}
+
+/* Pendências com vencimento entre dois meses, inclusive. */
+function obligationsBetween(from, to) {
+  const inRange = (my) => my >= from && my <= to,
+    rows = [],
+    registered = new Set();
+  S.transactions.forEach((t) => {
+    if (t.billId) registered.add(t.billId + "|" + t.billMY);
+    if (t.kind !== "expense") return;
+    if (!t.card && !t.payment && inRange(monthOf(t.due || t.date)))
+      rows.push({
+        label: t.description || "Despesa",
+        amount: t.amount,
+        due: t.due || t.date,
+        status: status(t),
+        tx: t.id,
+      });
+  });
+  S.bills.forEach((b) => {
+    const step = recurrenceStep(b.recurrence),
+      last = b.end && b.end < to ? b.end : to;
+    for (let my = b.start; my <= last; my = addMonth(my, step)) {
+      if (inRange(my) && activeBill(b, my) && !registered.has(b.id + "|" + my))
+        rows.push({
+          label: b.name,
+          amount: b.amount,
+          due: onDay(my, b.dueDay),
+          status: onDay(my, b.dueDay) < today() ? "overdue" : "pending",
+          bill: b.id,
+          my,
+        });
+      if (!step) break;
+    }
+  });
+  invoiceTotals().forEach((i) => {
+    if (inRange(i.my) && i.balance > 0)
+      rows.push({
+        label: "Fatura " + cn(i.card),
+        amount: i.balance,
+        due: i.due,
+        status: invoiceStatus(i),
+        card: i.card,
+        my: i.my,
+      });
+  });
+  return rows.sort((a, b) => a.due.localeCompare(b.due));
+}
+
+function obligations(my) {
+  return obligationsBetween(my, my);
+}
+
+function overdueBefore(my) {
+  return obligationsBetween("0000-01", addMonth(my, -1)).filter((o) => o.status === "overdue");
+}
+
+/* Repete em "date" a mudança de "from" para "to": anda os mesmos meses e usa o novo dia.
+   anchor é o dia original do parcelamento: 31 vira 28 em fevereiro, mas volta a 31 em março. */
+function moveLike(date, from, to, anchor) {
+  if (from === to) return date;
+  const day = onDay(monthOf(to), anchor) === to ? anchor : +to.slice(8);
+  return onDay(addMonth(monthOf(date), monthDiff(monthOf(from), monthOf(to))), day);
+}
+
+function originalDay(date, groupDates) {
+  return Math.max(
+    +date.slice(8),
+    ...groupDates.map((d) => +d.slice(8)).filter((day) => onDay(monthOf(date), day) === date),
+  );
+}
+
+function updatedExpense(t, f, base, old, members) {
+  const n = { ...t },
+    isOld = t === old,
+    distance = (t.installN || 1) - (old.installN || 1);
+  ["amount", "person", "cat"].forEach((k) => {
+    if (base[k] !== old[k]) n[k] = base[k];
+  });
+  if (base.description !== (old.description || "")) n.description = base.description;
+  n.date = moveLike(
+    t.date,
+    old.date,
+    base.date,
+    originalDay(
+      old.date,
+      members.map((x) => x.date),
+    ),
+  );
+  if (base.card) {
+    if (base.card !== old.card) {
+      // Mudou a forma de pagamento: as parcelas ocupam faturas seguidas a partir da parcela aberta.
+      n.card = base.card;
+      n.invoiceMY = addMonth(invoiceMonth(base.date, card(base.card)), distance);
+      delete n.account;
+      delete n.due;
+    } else if (t.card && base.date !== old.date) {
+      const from = transactionInvoice(old),
+        to = invoiceMonth(base.date, card(base.card));
+      // Se a nova data continua no mesmo ciclo, respeita a fatura já atribuída.
+      if (to !== invoiceMonth(old.date, card(old.card)))
+        n.invoiceMY = addMonth(transactionInvoice(t), monthDiff(from, to));
+    }
+    return n;
+  }
+  if (old.card) {
+    delete n.card;
+    delete n.invoiceMY;
+    n.account = base.account;
+    n.due = onDay(addMonth(monthOf(base.due), distance), +base.due.slice(8));
+  } else if (!t.card) {
+    const oldDue = old.due || old.date;
+    if (isOld || base.account !== old.account) n.account = base.account;
+    n.due = moveLike(
+      t.due || t.date,
+      oldDue,
+      base.due,
+      originalDay(
+        oldDue,
+        members.filter((x) => !x.card).map((x) => x.due || x.date),
+      ),
+    );
+  } else if (base.date !== old.date) n.invoiceMY = invoiceMonth(n.date, card(t.card));
+  if (isOld) {
+    if (!f.paid) delete n.payment;
+    else {
+      if (!validDate(f.payDate) || !account(f.payAccount) || !person(f.payPerson))
+        throw Error("Preencha data, conta e pessoa do pagamento.");
+      n.payment = {
+        note: "",
+        ...t.payment,
+        id: t.payment?.id || id(),
+        date: f.payDate,
+        account: f.payAccount,
+        person: f.payPerson,
+        method: f.method,
+      };
+    }
+  }
+  return n;
+}
+
+/* Impede que uma fatura fique com pagamento maior que o total depois da edição. */
+function checkInvoicePayments(before, after) {
+  const totalIn = (rows, cid, my) => sum(rows.filter((t) => t.card === cid && transactionInvoice(t) === my));
+  before
+    .filter((t) => t.card)
+    .forEach((t) => {
+      const my = transactionInvoice(t),
+        inv = invoice(t.card, my);
+      if (inv.paid > inv.total - totalIn(before, t.card, my) + totalIn(after, t.card, my))
+        throw Error(
+          `A alteração deixaria a fatura ${cn(t.card)} de ${monthBR(my)} com pagamento maior que o total. Desfaça ou ajuste o pagamento da fatura primeiro.`,
+        );
+    });
+}
+
+function projectCost(p, my) {
+  if (!p.enabled || ["cancelled", "completed"].includes(p.status) || my < monthOf(p.start)) return 0;
+  if (p.end && my > monthOf(p.end)) return 0;
+  const n = monthDiff(monthOf(p.start), my);
+  if (p.count > 1) {
+    if (n >= p.count) return 0;
+    const q = Math.floor(p.amount / p.count),
+      r = p.amount % p.count;
+    return q + (n < r ? 1 : 0);
+  }
+  return n === 0 ? p.amount : 0;
+}
+
+function annualProjection(year) {
+  const anchor = monthOf(today()),
+    history = [1, 2, 3].map((n) => addMonth(anchor, -n));
+  const variable = history.map((my) => sum(spentIn(my).filter((t) => !t.billId && !t.group)));
+  const average = Math.round(sum(variable, (x) => x) / 3);
+  const incomeAverage = Math.round(
+    sum(history, (my) => sum(S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === my))) / 3,
+  );
+  const budget = sum(S.categories, (c) => c.budget);
+  return Array.from({ length: 12 }, (_, j) => {
+    const my = `${year}-${String(j + 1).padStart(2, "0")}`,
+      transactions = spentIn(my),
+      actual = sum(transactions);
+    const past = my < anchor,
+      knownFixed = sum(transactions.filter((t) => t.billId || t.group));
+    const knownVariable = sum(transactions.filter((t) => !t.billId && !t.group));
+    const recurring = sum(
+      billsFor(my).filter((b) => !billTx(b.id, my)),
+      (b) => b.amount,
+    );
+    const projects = sum(S.projects, (p) => projectCost(p, my));
+    const estimatedVariable = past ? knownVariable : Math.max(knownVariable, average);
+    const projected = past ? actual : knownFixed + estimatedVariable + recurring + projects;
+    const knownIncome = sum(S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === my));
+    const income = past ? knownIncome : Math.max(knownIncome, incomeAverage);
+    return {
+      my,
+      past,
+      actual,
+      knownFixed,
+      recurring,
+      projects,
+      estimatedVariable,
+      projected,
+      income,
+      budget,
+      balance: income - projected,
+    };
+  });
+}
+
+/* Metas vinculadas a contas de reserva: aportes são transferências. */
+function goalCurrent(g) {
+  return g.account ? balance(g.account, onDay(ui.month, 31)) : g.initial || 0;
+}

@@ -1,0 +1,184 @@
+"use strict";
+/* Telas de consulta: Dashboard, calendário, relatório e exportação CSV. */
+
+function viewDashboard() {
+  const my = ui.month,
+    expenses = spentIn(my),
+    cash = realCash(my),
+    income = sum(S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === my));
+  const out = -sum(
+    cash.filter((e) => e.delta < 0),
+    (e) => e.delta,
+  );
+  const obs = obligations(my),
+    earlier = overdueBefore(my),
+    late = [...earlier, ...obs.filter((o) => o.status === "overdue")];
+  const categories = S.categories
+    .map((c) => ({ label: c.name, a: spentOn(c.id, expenses), b: c.budget }))
+    .filter((r) => r.a || r.b);
+  const history = Array.from({ length: 6 }, (_, j) => {
+    const m = addMonth(my, j - 5);
+    return {
+      label: m.slice(5),
+      a: sum(spentIn(m)),
+      b: sum(S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === m)),
+    };
+  });
+  return `<div class="note">📅 ${esc(labelMY(my))}. Gastos seguem a competência dos lançamentos; fluxo de caixa segue a data efetiva dos pagamentos. Transferências não são despesas.</div>
+  ${late.length ? `<div class="card warn"><strong>⚠️ ${late.length} obrigação(ões) vencida(s): ${money(sum(late))}</strong></div>` : ""}
+  ${earlier.length ? cardBox("Vencidas de meses anteriores", obligationTable(earlier)) : ""}
+  <div class="grid g4">${kpi("Gastos por competência", money(sum(expenses)))}${kpi("Receitas do mês", money(income), "good")}${kpi("Saídas efetivas do mês", money(out), "bad")}${kpi("Ainda a pagar no período", money(sum(obs)), "warn")}</div>
+  <div class="grid g2">
+  ${cardBox("Contas financeiras — saldo no fim do período", S.accounts.map((a) => `<div class="row between"><span>${esc(a.name)} · ${esc(pn(a.person))}</span><strong class="${balance(a.id, onDay(my, 31)) < 0 ? "bad" : "good"}">${money(balance(a.id, onDay(my, 31)))}</strong></div><hr style="border:0;border-top:1px solid var(--border)">`).join("") || empty("Cadastre uma conta."))}
+  ${cardBox("Obrigações do período", obligationTable(obs))}
+  </div>
+  <div class="grid g2">${cardBox("Gastos e receitas — últimos seis meses", barChart(history, ["Gastos", "Receitas"], 420))}
+  ${cardBox("Gastos por categoria e orçamento", barChart(categories, ["Gastos", "Orçamento"], 420))}</div>
+  ${cardBox(
+    "Fluxo de caixa por pessoa",
+    `<div class="scroll"><table><thead><tr><th>Pessoa</th><th>Entradas</th><th>Saídas</th><th>Fluxo líquido</th></tr></thead><tbody>${S.people
+      .map((p) => {
+        const ev = cash.filter((e) => e.person === p.id);
+        return `<tr><td>${esc(p.name)}</td><td>${money(
+          sum(
+            ev.filter((e) => e.delta > 0),
+            (e) => e.delta,
+          ),
+        )}</td><td>${money(
+          -sum(
+            ev.filter((e) => e.delta < 0),
+            (e) => e.delta,
+          ),
+        )}</td><td>${money(sum(ev, (e) => e.delta))}</td></tr>`;
+      })
+      .join("")}</tbody></table></div>`,
+  )}
+  <div class="row no-print"><button onclick="movement('income')">＋ Receita</button><button onclick="movement('expense')">＋ Despesa</button><button onclick="movement('transfer')">⇄ Transferência</button></div>`;
+}
+
+/* Calendário com datas reais de vencimento e caixa. */
+function viewCalendar() {
+  const [y, m] = ui.month.split("-").map(Number),
+    days = new Date(y, m, 0).getDate(),
+    offset = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const obs = obligations(ui.month),
+    cash = monthCash(ui.month);
+  let cells = Array.from({ length: offset }, () => `<div></div>`).join("");
+  for (let n = 1; n <= days; n++) {
+    const date = onDay(ui.month, n),
+      due = obs.filter((o) => o.due === date),
+      events = cash.filter((e) => e.date === date);
+    cells += `<div class="day ${date === today() ? "today" : ""}"><b>${n}</b>${due.map((o) => `<button class="${o.status === "overdue" ? "danger" : ""}" onclick="${obligationAction(o)}">${esc(o.label)}</button>`).join("")}<div class="detail">${events
+      .slice(0, 3)
+      .map((e) => `<div class="${e.delta < 0 ? "bad" : "good"}">${money(e.delta)}</div>`)
+      .join(
+        "",
+      )}${events.length > 3 ? `+${events.length - 3} eventos` : ""}</div><small>${due.length ? "⏰ " + due.length : ""}</small></div>`;
+  }
+  return (
+    cardBox(
+      labelMY(ui.month),
+      `<div class="calendar">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((s) => `<b class="small">${s}</b>`).join("")}${cells}</div>`,
+    ) + cardBox("Agenda de vencimentos", obligationTable(obs))
+  );
+}
+
+/* Relatórios e CSV com proteção contra fórmulas. */
+function viewReport() {
+  const my = ui.month,
+    expenses = spentIn(my),
+    real = realCash(my);
+  return `<div class="row between no-print" style="margin-bottom:14px"><span>Relatório ${esc(labelMY(my))}</span><div class="row"><button onclick="window.print()">Imprimir / PDF</button><button onclick="exportCSV(false)">CSV</button></div></div>
+  <div class="grid g4">${kpi("Gastos por competência", money(sum(expenses)))}${kpi(
+    "Entradas de caixa",
+    money(
+      sum(
+        real.filter((e) => e.delta > 0),
+        (e) => e.delta,
+      ),
+    ),
+  )}${kpi(
+    "Saídas de caixa",
+    money(
+      -sum(
+        real.filter((e) => e.delta < 0),
+        (e) => e.delta,
+      ),
+    ),
+  )}${kpi("Fluxo líquido", money(sum(real, (e) => e.delta)))}</div>
+  ${cardBox(
+    "Competência por categoria",
+    `<div class="scroll"><table><thead><tr><th>Categoria</th><th>Gasto</th><th>Orçamento</th><th>Utilização</th></tr></thead><tbody>${S.categories
+      .map((c) => {
+        const used = spentOn(c.id, expenses);
+        return `<tr><td>${esc(c.name)}</td><td>${money(used)}</td><td>${money(c.budget)}</td><td>${c.budget ? percent((used / c.budget) * 100) : used ? "Sem orçamento" : "—"}</td></tr>`;
+      })
+      .join("")}</tbody></table></div>`,
+  )}
+  ${cardBox(
+    "Fluxo efetivo — inclui pagamentos de fatura sem duplicar compras",
+    `<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Pessoa</th><th>Valor</th></tr></thead><tbody>${real
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map(
+        (e) =>
+          `<tr><td>${dateBR(e.date)}</td><td class="wrap">${esc(e.label)}</td><td>${esc(an(e.account))}</td><td>${esc(pn(e.person))}</td><td class="${e.delta < 0 ? "bad" : "good"}">${money(e.delta)}</td></tr>`,
+      )
+      .join("")}</tbody></table></div>`,
+  )}
+  ${cardBox("Pendências do período", obligationTable(obligations(my)))}
+  <p class="small muted">Gerado em ${new Date().toLocaleString("pt-BR")} · Finanças Pro 5. Valores em centavos inteiros.</p>`;
+}
+
+function csvCell(v) {
+  let s = String(v ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+function exportCSV(filtered) {
+  const rows = filtered ? filteredTransactions() : S.transactions;
+  const header = [
+    "ID",
+    "Tipo",
+    "Competência",
+    "Descrição",
+    "Pessoa",
+    "Categoria",
+    "Conta",
+    "Cartão",
+    "Fatura",
+    "Valor",
+    "Parcela",
+    "Status",
+    "Data pagamento",
+    "Conta pagamento",
+    "Quem pagou",
+    "Conta origem",
+    "Conta destino",
+  ];
+  const totals = invoiceTotals();
+  const data = rows.map((t) => [
+    t.id,
+    t.kind,
+    t.date,
+    t.description,
+    pn(t.person),
+    t.cat ? catn(t.cat) : "",
+    t.account ? an(t.account) : "",
+    t.card ? cn(t.card) : "",
+    t.card ? transactionInvoice(t) : "",
+    amtInput(t.amount),
+    t.group ? `${t.installN}/${t.installTotal}` : "",
+    status(t, totals),
+    t.payment?.date || "",
+    t.payment ? an(t.payment.account) : "",
+    t.payment ? pn(t.payment.person) : "",
+    t.from ? an(t.from) : "",
+    t.to ? an(t.to) : "",
+  ]);
+  download(
+    "\uFEFF" + [header, ...data].map((r) => r.map(csvCell).join(";")).join("\r\n"),
+    `financas_${filtered ? "filtrado" : "completo"}_${today()}.csv`,
+    "text/csv;charset=utf-8",
+  );
+}

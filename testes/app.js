@@ -1,7 +1,9 @@
-/* Carrega o script do index.html com uma página falsa, para os testes. Nenhum dado real é usado. */
+/* Carrega os scripts do index.html com uma página falsa, para os testes. Nenhum dado real é usado. */
 const vm=require("node:vm"),fs=require("node:fs"),path=require("node:path");
-const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
-const script=html.slice(html.indexOf("<script>")+8,html.lastIndexOf("</script>"));
+const pasta=path.join(__dirname,"..");
+const html=fs.readFileSync(path.join(pasta,"index.html"),"utf8");
+// Mesmos arquivos e mesma ordem usados pela página.
+const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>fs.readFileSync(path.join(pasta,m[1]),"utf8"));
 
 function abrirApp(respostaConfirm=true){
   const el=()=>({classList:{toggle(){},add(){},remove(){}},style:{},addEventListener(){},append(){},remove(){},close(){},showModal(){},open:false,hidden:false});
@@ -13,7 +15,7 @@ function abrirApp(respostaConfirm=true){
   const run=code=>vm.runInContext(code,ctx);
   // Data fixa: 28/12/2026, para o resultado não depender do dia em que o teste roda.
   run(`globalThis.Date=class extends Date{constructor(...a){a.length?super(...a):super(2026,11,28,12)}}`);
-  run(script);
+  scripts.forEach(run);
   run(`S.accounts.push({id:"a2",name:"Conta 2",person:"p2",opening:0});
   S.cards.push({id:"c1",name:"Cartão",person:"p1",closeDay:15,dueDay:25,limit:500000},{id:"c2",name:"Outro",person:"p1",closeDay:31,dueDay:10,limit:500000});
   var criar=o=>saveMovement({kind:"expense",amount:"100,00",date:"2026-12-10",due:"2026-12-10",person:"p1",account:"wallet",cat:S.categories[0].id,mode:"direct",method:"Pix",description:"x",count:"1",first:"",...o},undefined,"single");
