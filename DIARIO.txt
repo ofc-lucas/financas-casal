@@ -72,6 +72,9 @@ Importação de planilhas
 
 HISTÓRICO
 ---------
+29/12/2026 - Trilha com exemplos
+- As perguntas da trilha deram lugar a um exemplo prático por tela, que também aparece no "?" do topo.
+
 29/12/2026 - Análise individual
 - Página inicial e Dashboard ganharam o filtro "Juntos" ou uma pessoa, que vale para as duas telas.
 

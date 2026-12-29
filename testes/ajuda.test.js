@@ -6,7 +6,7 @@ const telas=fs.readdirSync(pasta).filter(n=>n!=="ajuda-textos.js").map(n=>fs.rea
 test("toda opção do menu tem uma etapa completa na trilha",()=>{
   const {run}=abrirApp();
   assert.equal(run(`Object.keys(pages).filter(p=>p!=="learn"&&!LESSONS.some(l=>l.page===p)).join()`),"");
-  assert.equal(run(`LESSONS.filter(l=>!l.goal||!l.steps.length||!l.tips.length||!l.practice||l.quiz.length!==2||(l.page&&!pages[l.page])).length`),0);
+  assert.equal(run(`LESSONS.filter(l=>!l.goal||!l.steps.length||!l.tips.length||!l.practice||l.example.length<3||(l.page&&!pages[l.page])).length`),0);
   assert.equal(run(`new Set(LESSONS.map(l=>l.id)).size===LESSONS.length`),true);
 });
 

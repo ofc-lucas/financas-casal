@@ -1,6 +1,7 @@
 "use strict";
 /* Textos da ajuda. Para mudar uma explicação, edite só este arquivo.
    LESSONS: etapas da trilha, na ordem recomendada; "page" liga a etapa à tela do menu.
+   Em "example", a primeira linha é a situação, a última é o resultado e as do meio são o que fazer.
    BOX_HELP, FORM_HELP e FIELD_HELP: textos dos botões "?" de caixas, janelas e campos, pelo título de cada um. */
 
 const LESSONS = [
@@ -20,9 +21,11 @@ const LESSONS = [
       "Tudo fica salvo só neste navegador. Outro aparelho não vê os mesmos dados.",
     ],
     practice: "Use as setas ‹ e › no topo para ir ao mês anterior e voltar.",
-    quiz: [
-      "Você comprou R$ 200,00 no cartão hoje. O saldo da sua conta muda hoje?",
-      "Não. O gasto aparece no mês, mas o saldo só diminui quando você pagar a fatura.",
+    example: [
+      "Você faz uma compra de R$ 200,00 no cartão no dia 10 e paga a fatura no dia 25.",
+      "No dia 10, o gasto de R$ 200,00 já aparece no mês, mas o saldo da conta não muda.",
+      "No dia 25, você registra o pagamento da fatura e o saldo diminui R$ 200,00.",
+      "O gasto foi contado uma vez só: pagar a fatura não cria outro gasto.",
     ],
   },
   {
@@ -41,9 +44,11 @@ const LESSONS = [
       "O programa não deixa excluir contas, cartões e categorias que já têm lançamentos. Assim, o histórico não se perde.",
     ],
     practice: "Cadastre uma conta com o saldo inicial e um cartão com os dias de fechamento e vencimento.",
-    quiz: [
-      "O saldo da conta era R$ 1.000,00 antes do salário de R$ 3.000,00, que você vai lançar como receita. Qual é o saldo inicial?",
-      "R$ 1.000,00. Se você colocar R$ 4.000,00 e também lançar o salário, ele será contado duas vezes.",
+    example: [
+      "Sua conta tinha R$ 1.000,00 antes de cair o salário de R$ 3.000,00.",
+      "Cadastre a conta com saldo inicial de R$ 1.000,00.",
+      "Lance o salário como receita de R$ 3.000,00.",
+      "O saldo fica em R$ 4.000,00. Se você colocasse R$ 4.000,00 no saldo inicial, o salário seria contado duas vezes.",
     ],
   },
   {
@@ -66,9 +71,11 @@ const LESSONS = [
       "“CSV” gera uma planilha que abre no Excel.",
     ],
     practice: "Registre a sua última compra e encontre-a pela busca.",
-    quiz: [
-      "Você passou R$ 500,00 do banco para a poupança. Que tipo de movimentação é?",
-      "Transferência. O total de dinheiro de vocês não mudou, então não é despesa.",
+    example: [
+      "Você comprou um tênis de R$ 300,00 em 3 vezes no cartão.",
+      "Clique em “＋ Movimentação”, escolha despesa e digite 300,00, o valor total.",
+      "Em “Pagamento”, escolha “Cartão de crédito” e informe 3 parcelas.",
+      "O programa cria três lançamentos de R$ 100,00, um em cada mês.",
     ],
   },
   {
@@ -90,9 +97,11 @@ const LESSONS = [
       "Rendimento aumenta o patrimônio, mas não conta como receita do mês.",
     ],
     practice: "Cadastre um lugar onde vocês guardam dinheiro e veja o total mudar.",
-    quiz: [
-      "Você tinha R$ 1.000,00 investidos, colocou mais R$ 200,00 e o banco mostra R$ 1.210,00. Quanto rendeu?",
-      "R$ 10,00. Os R$ 200,00 são dinheiro de vocês, não rendimento.",
+    example: [
+      "Você tem R$ 1.000,00 em um investimento, coloca mais R$ 200,00 e, no fim do mês, o banco mostra R$ 1.210,00.",
+      "Clique em “Colocar”, informe R$ 200,00 e a conta de onde o dinheiro saiu.",
+      "Depois, clique em “Rendeu ou perdeu”, escolha “Digitar o valor total que o banco mostra” e informe 1.210,00.",
+      "O programa registra R$ 10,00 de rendimento. Os R$ 200,00 aparecem como aplicados, não como lucro.",
     ],
   },
   {
@@ -114,9 +123,11 @@ const LESSONS = [
       "Uma conta que você já pagou aparece como vencida? Falta registrar o pagamento no programa.",
     ],
     practice: "Descubra quanto ainda falta pagar neste mês.",
-    quiz: [
-      "“Gastos por competência” mostra R$ 800,00 e “Saídas efetivas” mostra R$ 300,00. Pode estar certo?",
-      "Sim. Por exemplo, R$ 500,00 foram comprados no cartão e a fatura ainda não foi paga.",
+    example: [
+      "Em março, vocês começaram com R$ 500,00, receberam R$ 4.000,00, pagaram R$ 3.800,00 e ainda falta uma conta de R$ 300,00.",
+      "Escolha março no topo e abra o Dashboard.",
+      "Veja o caminho: saldo anterior 500,00, entrou 4.000,00, saiu 3.800,00 e falta pagar 300,00.",
+      "O fechamento mostra “Mês positivo”, com R$ 400,00. Clique no nome de uma pessoa para ver só a parte dela.",
     ],
   },
   {
@@ -138,9 +149,11 @@ const LESSONS = [
       "O programa não calcula juros nem multa. Se houver, lance como uma despesa separada.",
     ],
     practice: "Abra a fatura deste mês e confira se o total bate com o aplicativo do banco.",
-    quiz: [
-      "O cartão fecha dia 15 e vence dia 25. Uma compra feita no dia 15 de março vence quando?",
-      "Em 25 de abril. A compra do dia do fechamento vai para a fatura seguinte.",
+    example: [
+      "Seu cartão fecha no dia 15 e vence no dia 25.",
+      "Uma compra em 14 de março entra na fatura que vence em 25 de março.",
+      "Uma compra em 15 de março, dia do fechamento, entra na fatura que vence em 25 de abril.",
+      "O mesmo cartão, com um dia de diferença, dá um mês a mais para pagar.",
     ],
   },
   {
@@ -166,9 +179,11 @@ const LESSONS = [
     ],
     practice:
       "Pense em alguém que usou o cartão de vocês e registre essa compra. Se não houver ninguém, só conheça a tela.",
-    quiz: [
-      "Uma compra de R$ 400,00 no cartão foi dividida igualmente entre você e 3 irmãos. Quanto aparece na fatura e quanto conta como gasto?",
-      "Na fatura, R$ 400,00. Como gasto de vocês, R$ 100,00. Os outros R$ 300,00 ficam em “Compras de outras pessoas”.",
+    example: [
+      "Um presente de R$ 400,00 foi comprado no seu cartão e dividido igualmente entre você e 3 irmãos.",
+      "Lance a compra com o valor inteiro, escolha dividir igualmente e marque os 3 irmãos.",
+      "Quando um deles pagar R$ 100,00, clique em “Registrar recebimento”.",
+      "A fatura mostra R$ 400,00, seu gasto é de R$ 100,00 e ainda faltam R$ 200,00 dos outros dois.",
     ],
   },
   {
@@ -188,7 +203,12 @@ const LESSONS = [
       "O saldo não bate com o aplicativo do cartão? Procure no extrato um gasto ou depósito que faltou.",
     ],
     practice: "Cadastre um vale e registre o último gasto feito com ele.",
-    quiz: ["Você pagou um almoço de R$ 30,00 com o VR. O saldo do banco muda?", "Não. Só o saldo do vale diminui."],
+    example: [
+      "Seu VR recebe R$ 600,00 e você paga um almoço de R$ 30,00 com ele.",
+      "Clique em “＋ Depósito” e registre 600,00.",
+      "Clique em “− Gasto”, informe 30,00 e quem usou.",
+      "O saldo do vale aumenta R$ 570,00 no total. O saldo do banco não muda.",
+    ],
   },
   {
     id: "bills",
@@ -209,9 +229,11 @@ const LESSONS = [
       "Excluir o cadastro não apaga os pagamentos já registrados.",
     ],
     practice: "Cadastre a conta de internet ou de celular.",
-    quiz: [
-      "A luz estava prevista em R$ 150,00, mas veio R$ 172,00. O que fazer?",
-      "Clicar em “Registrar” e informar R$ 172,00. O valor previsto continua R$ 150,00 para os próximos meses.",
+    example: [
+      "A conta de luz está prevista em R$ 150,00, mas veio R$ 172,00.",
+      "Em “Contas do período”, clique em “Registrar” ao lado da luz.",
+      "Troque o valor para 172,00, informe a data do pagamento e salve.",
+      "Este mês fica com R$ 172,00, e os próximos continuam previstos em R$ 150,00.",
     ],
   },
   {
@@ -227,9 +249,11 @@ const LESSONS = [
     ],
     tips: ["Depois de paga, a conta sai da lista de pendências e o valor aparece no dia do pagamento."],
     practice: "Descubra qual é a próxima conta a vencer.",
-    quiz: [
-      "O dia 10 mostra um botão vermelho “Internet”. O que significa?",
-      "A internet venceu e o pagamento ainda não foi registrado.",
+    example: [
+      "No dia 10 aparece um botão vermelho “Internet”, mas você já pagou.",
+      "Clique no botão “Internet”.",
+      "Informe a data em que pagou e salve.",
+      "O botão some e o valor pago aparece em vermelho no dia do pagamento.",
     ],
   },
   {
@@ -248,9 +272,11 @@ const LESSONS = [
       "Compras no cartão entram no mês da compra, mesmo com a fatura em aberto. Compras parceladas entram uma parcela por mês.",
     ],
     practice: "Defina o orçamento de Supermercado e veja quanto resta neste mês.",
-    quiz: [
-      "O orçamento de Lazer é R$ 600,00 e a barra marca 50%. Quanto ainda pode ser gasto?",
-      "R$ 300,00 até o fim do mês.",
+    example: [
+      "O orçamento de Lazer é R$ 600,00 e vocês já gastaram R$ 300,00.",
+      "Abra esta tela e procure “Lazer”: a barra está em 50%, verde.",
+      "Se gastarem mais R$ 200,00, ela passa de 80% e fica amarela.",
+      "Restam R$ 100,00. Acima de R$ 600,00, a barra fica vermelha.",
     ],
   },
   {
@@ -270,9 +296,11 @@ const LESSONS = [
       "Excluir a meta não apaga a conta de reserva nem o histórico.",
     ],
     practice: "Crie uma meta pequena e registre um aporte quando guardar o dinheiro.",
-    quiz: [
-      "Você aportou R$ 200,00 na meta da viagem. Isso aumenta os gastos do mês?",
-      "Não. O dinheiro só passou para a conta de reserva.",
+    example: [
+      "Vocês querem juntar R$ 2.400,00 para uma viagem em 12 meses.",
+      "Crie a meta “Viagem” com valor-alvo de R$ 2.400,00.",
+      "Todo mês, clique em “Aportar” e informe R$ 200,00.",
+      "Depois de 3 meses, a barra mostra 25%, com R$ 600,00 guardados. Nada disso conta como gasto.",
     ],
   },
   {
@@ -291,7 +319,12 @@ const LESSONS = [
       "O PDF e o CSV são para ler. Para guardar uma cópia que possa ser recuperada, use “Exportar JSON”, em Configurações.",
     ],
     practice: "Abra o relatório do mês passado e veja qual categoria teve o maior gasto.",
-    quiz: ["Fluxo líquido negativo significa o quê?", "Que saiu mais dinheiro das contas do que entrou naquele mês."],
+    example: [
+      "Vocês querem conversar sobre os gastos do mês passado.",
+      "Volte um mês no topo da página e abra Relatórios.",
+      "Clique em “Imprimir / PDF” e escolha “Salvar como PDF”.",
+      "Vocês ficam com um arquivo do mês. Se entraram R$ 4.000,00 e saíram R$ 4.500,00, o fluxo líquido é negativo em R$ 500,00.",
+    ],
   },
   {
     id: "imports",
@@ -315,9 +348,11 @@ const LESSONS = [
       "Errou? Clique em “Desfazer” na mesma tela.",
     ],
     practice: "Baixe o modelo, preencha duas linhas inventadas, importe e depois desfaça.",
-    quiz: [
-      "Você importou os gastos de 2024 como histórico. O saldo de hoje muda?",
-      "Não. Esse dinheiro já saiu há muito tempo. Os gastos aparecem só nos meses de 2024.",
+    example: [
+      "Vocês têm uma planilha com os gastos de 2024 e querem ver os relatórios daquele ano.",
+      "Escolha o arquivo e o período de janeiro a dezembro de 2024.",
+      "Em “O que já foi pago deve mudar o saldo?”, escolha “Não, guardar só como histórico”.",
+      "Os gastos aparecem nos meses de 2024 e o saldo de hoje não muda.",
     ],
   },
   {
@@ -331,13 +366,16 @@ const LESSONS = [
       "Veja os meses com saldo negativo e planejem antes que eles cheguem.",
     ],
     tips: [
-      "A estimativa usa a média dos três meses anteriores ao atual. Com pouco histórico, ela fica imprecisa.",
+      "Gastos variáveis usam a média dos três meses anteriores ao atual. Com pouco histórico, a estimativa fica imprecisa.",
+      "Cadastre os salários em Contas recorrentes: sem eles, as receitas também usam essa média.",
       "Ela soma parcelas, contas recorrentes e os projetos marcados para entrar na projeção.",
     ],
     practice: "Encontre o mês com o menor saldo projetado.",
-    quiz: [
-      "Você começou a usar o programa este mês. Dá para confiar na projeção?",
-      "Ainda não. Sem os três meses anteriores registrados, a média fica baixa demais.",
+    example: [
+      "Você quer saber se janeiro vai apertar por causa do IPVA.",
+      "Cadastre o IPVA em Contas recorrentes, com recorrência anual e início em janeiro.",
+      "Cadastre o salário em “Receitas do período”, na mesma tela.",
+      "Abra a Projeção anual em janeiro. Se o saldo aparecer negativo, comecem a guardar antes.",
     ],
   },
   {
@@ -357,9 +395,11 @@ const LESSONS = [
       "O programa não atualiza os valores sozinho.",
     ],
     practice: "Cadastre um bem e, se houver, uma dívida.",
-    quiz: [
-      "Carro de R$ 40.000,00 com R$ 15.000,00 de financiamento a pagar. Qual é o patrimônio líquido?",
-      "R$ 25.000,00: o que vocês têm menos o que devem.",
+    example: [
+      "Vocês têm um carro de R$ 40.000,00 e ainda devem R$ 15.000,00 do financiamento.",
+      "Cadastre o carro como ativo, com valor de R$ 40.000,00.",
+      "Cadastre o financiamento como passivo, com valor de R$ 15.000,00.",
+      "O patrimônio líquido é R$ 25.000,00: o que vocês têm menos o que devem.",
     ],
   },
   {
@@ -378,9 +418,11 @@ const LESSONS = [
       "Ao lançar os gastos reais, desmarque a estimativa para não contar o valor duas vezes na projeção.",
     ],
     practice: "Crie um projeto com três etapas.",
-    quiz: [
-      "Você cadastrou uma reforma de R$ 5.000,00. O saldo da conta diminuiu?",
-      "Não. O saldo só muda quando as despesas são lançadas e pagas.",
+    example: [
+      "Vocês vão reformar o quarto por R$ 5.000,00, em 5 parcelas.",
+      "Crie o projeto com o valor total, 5 parcelas e as etapas “orçamento”, “compra” e “pintura”.",
+      "Marque “Incluir como estimativa” para ver R$ 1.000,00 por mês na projeção anual.",
+      "O saldo não muda. Ele só diminui quando você lançar e pagar as despesas de verdade.",
     ],
   },
   {
@@ -399,7 +441,12 @@ const LESSONS = [
       "A resposta pode estar errada. Confira os números nas outras telas.",
     ],
     practice: "Decidam juntos se querem usar o assistente. Se não quiserem, conclua esta etapa.",
-    quiz: ["Seus dados saem do computador ao usar o assistente?", "Sim, depois que você autoriza cada envio."],
+    example: [
+      "Você quer saber onde dá para economizar.",
+      "Escreva: “Em que categorias gastamos mais este mês?”",
+      "Leia o aviso e autorize o envio.",
+      "A resposta usa os resumos do mês enviados. Confira os números no Dashboard antes de decidir algo.",
+    ],
   },
   {
     id: "backup",
@@ -418,9 +465,11 @@ const LESSONS = [
       "Limpar os dados do navegador apaga tudo. Façam um backup por semana.",
     ],
     practice: "Exporte um JSON agora e guarde uma cópia em outro lugar.",
-    quiz: [
-      "Você importou no computador o arquivo do celular. O que acontece com os lançamentos que só estavam no computador?",
-      "São substituídos. Só dá para voltar por “Recuperar pré-importação” ou por outro backup.",
+    example: [
+      "O computador vai para o conserto.",
+      "Clique em “Exportar JSON” e copie o arquivo para um pendrive.",
+      "No outro computador, abra o programa e use “Importar JSON”.",
+      "Tudo volta como estava. Atenção: importar substitui o que já existia nesse outro computador.",
     ],
   },
 ];
@@ -537,7 +586,8 @@ const BOX_HELP = {
   Comparativo: "Os mesmos valores em gráfico: gasto do mês ao lado do orçamento de cada categoria.",
   "Gastos registrados no ano": "Soma das despesas já lançadas com data neste ano, incluindo parcelas futuras.",
   "Gastos projetados": "O que já foi registrado nos meses passados mais a estimativa do mês atual em diante.",
-  "Receitas projetadas": "Receitas dos meses passados mais a estimativa, que usa a média dos três meses anteriores.",
+  "Receitas projetadas":
+    "Receitas dos meses passados mais a estimativa, que usa as receitas recorrentes. Sem nenhuma cadastrada, usa a média dos três meses anteriores.",
   "Saldo projetado": "Receitas projetadas menos gastos projetados no ano. É uma estimativa, não o saldo das contas.",
   "Projeção anual": "Gastos e receitas de cada mês do ano. Do mês atual em diante, são estimativas.",
   "Detalhamento — mesma fonte do gráfico":

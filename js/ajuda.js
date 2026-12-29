@@ -66,6 +66,7 @@ function lessonBody(l) {
   const list = (items) => items.map((x) => `<li>${esc(x)}</li>`).join("");
   return `<p><strong>Para que serve:</strong> ${esc(l.goal)}</p>
   <h3>Passo a passo</h3><ol>${list(l.steps)}</ol>
+  <h3>Exemplo prático</h3><div class="example"><p>${esc(l.example[0])}</p><ul>${list(l.example.slice(1, -1))}</ul><p><strong>Resultado:</strong> ${esc(l.example.at(-1))}</p></div>
   <h3>Bom saber</h3><ul>${list(l.tips)}</ul>`;
 }
 
@@ -95,7 +96,7 @@ function viewLearn() {
     next = LESSONS.find((l) => !done.includes(l.id)),
     opened = ui.lesson ?? next?.id;
   return `<section class="card"><h2>Trilha de aprendizagem</h2>
-  <p>Siga as etapas na ordem. Cada uma explica uma parte do programa, propõe uma prática e termina com uma pergunta.</p>
+  <p>Siga as etapas na ordem. Cada uma explica uma parte do programa, mostra um exemplo e propõe uma prática.</p>
   <div class="row between"><strong>${done.length} de ${LESSONS.length} etapas concluídas</strong>${done.length ? `<button onclick="restartTraining()">Recomeçar trilha</button>` : ""}</div>
   <div class="progress"><div style="width:${(done.length / LESSONS.length) * 100}%"></div></div>
   ${next ? "" : `<p class="good"><strong>🎉 Trilha concluída!</strong> Volte a qualquer etapa quando quiser.</p>`}
@@ -106,7 +107,6 @@ function viewLearn() {
   <summary><span aria-hidden="true">${done.includes(l.id) ? "✅" : "⬜"}</span> ${j + 1}. ${esc(l.title)}<span class="sr-only">${done.includes(l.id) ? " — concluída" : " — não concluída"}</span></summary>
   ${lessonBody(l)}
   <h3>Pratique</h3><p>${esc(l.practice)}</p>
-  <h3>Teste rápido</h3><p>${esc(l.quiz[0])}</p><details class="answer"><summary>Ver resposta</summary><p>${esc(l.quiz[1])}</p></details>
   <div class="row">${l.page ? `<button onclick="go('${l.page}')">Abrir esta tela</button>` : ""}<button class="${done.includes(l.id) ? "" : "primary"}" onclick="toggleLesson('${l.id}')">${done.includes(l.id) ? "Marcar como não concluída" : "Concluí esta etapa"}</button></div></details>`,
   ).join("")}`;
 }
