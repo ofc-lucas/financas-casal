@@ -67,7 +67,7 @@ const toCents = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round
 function parseWorkbook(sheets) {
   const model = sheets.find((x) => modelHeader(x.rows) >= 0);
   if (model) return parseModel(model);
-  const found = { rows: [], checks: [], skipped: [], cards: {} };
+  const found = { rows: [], checks: [], skipped: [], cards: {}, openings: {} };
   let byTab = 0,
     sideBySide = 0;
   sheets.forEach((sheet) => {
@@ -280,7 +280,9 @@ function readMonthColumn(rows, top, c, valueAt, my, sheetName, out) {
   for (const r of rows.slice(0, top)) {
     const name = cell(r, c),
       value = toCents(r[valueAt]);
-    if (name && value && !/^(SALDO EM CONTA|RECEITA (ATUAL|FINAL))/.test(plain(name)))
+    // O saldo que veio do mês anterior não é receita. Fica guardado para servir de saldo de partida.
+    if (/^SALDO EM CONTA/.test(plain(name))) out.openings[my] = value;
+    else if (name && value && !/^(RECEITA (ATUAL|FINAL))/.test(plain(name)))
       add("income", name, value, +/(\d{1,2})[ªº°]? ?DIA|DIA (\d{1,2})/i.exec(name)?.slice(1).find(Boolean) || 1);
   }
   let inCard = false,
@@ -403,5 +405,14 @@ function parseModel(sheet) {
       errors.push(`Linha ${line}: ${e.message}`);
     }
   });
-  return { format: "model", label: "Modelo de importação", rows, checks: [], skipped: [], cards: {}, errors };
+  return {
+    format: "model",
+    label: "Modelo de importação",
+    rows,
+    checks: [],
+    skipped: [],
+    cards: {},
+    openings: {},
+    errors,
+  };
 }

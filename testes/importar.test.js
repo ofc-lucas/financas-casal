@@ -101,6 +101,29 @@ test("depois do mês pago entra como lançamento normal, com as parcelas que fal
   assert.equal(app.run(`balance("wallet")`),260000);
 });
 
+test("mudar o saldo: parte do saldo da planilha, paga no vencimento e chega ao mesmo final",()=>{
+  const app=abrir(lado,`S.accounts[0].opening=0;importing.to="2026-11"`);const antes=app.run(`JSON.stringify([S.accounts,S.transactions,S.invoicePayments,S.imports])`);
+  assert.equal(app.run(`importing.settle`),"cash");
+  // 900 + 2.000 − 370 = 2.530, visto antes de confirmar.
+  assert.deepEqual(app.ver(`importBalances(importChanges(importing,plano()))`),[{id:"wallet",before:0,after:253000}]);
+  app.run(`importar();validateState(S)`);
+  assert.equal(app.run(`balance("wallet",today())`),253000);
+  assert.deepEqual(app.ver(`(({result,start,cashIn,cashOut,end})=>[result,start,cashIn,cashOut,end])(monthClosing("2026-11"))`),[163000,90000,200000,37000,253000]);
+  assert.equal(app.run(`S.transactions.some(t=>t.past)||obligationsBetween("0000-01","2026-11").length>0`),false);
+  // O mês seguinte continua do saldo que já existe, sem somar o da planilha de novo.
+  app.run(`startImport("x",parseWorkbook(${JSON.stringify(lado)}));importing.from="2026-12"`.replace(/\bnull,/g,"undefined,"));
+  assert.equal(app.run(`importOpening(importing,plano())`),0);
+  app.run(`undoImport(S.imports[0].id)`);
+  assert.equal(JSON.stringify(app.ver(`[S.accounts,S.transactions,S.invoicePayments,S.imports]`).slice(1)),JSON.stringify(JSON.parse(antes).slice(1)));
+  assert.equal(app.run(`balance("wallet")`),0);
+});
+
+test("mudar o saldo: sem espaço no navegador, o saldo inicial também volta",()=>{
+  const app=abrir(lado,"S.accounts[0].opening=0;applyChanges()");const antes=app.run(`JSON.stringify(S)`);
+  app.run(`var gravar=storage.write;storage.write=r=>{if(r.length>${antes.length+50})throw Error("cheio");gravar(r)};confirmImport()`);
+  assert.deepEqual(app.ver("S"),JSON.parse(antes));
+});
+
 test("se não couber no navegador, nada fica pela metade",()=>{
   const app=abrir(abas);const antes=app.run(`JSON.stringify(S)`);
   app.run(`var gravar=storage.write;storage.write=r=>{if(r.length>${antes.length+50})throw Error("cheio");gravar(r)};confirmImport()`);

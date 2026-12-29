@@ -476,14 +476,15 @@ function updateMovement(f, base, old, scope) {
 }
 
 /* Mudanças que excluem as movimentações; recusa se sobrar pagamento de fatura ou recebimento sem compra. */
-function deleteTransactions(targets) {
+/* ignored: pagamentos de fatura que serão excluídos junto com as compras. */
+function deleteTransactions(targets, ignored = []) {
   for (const c of S.cards) {
     const months = [...new Set(targets.filter((t) => t.card === c.id && !t.past).map(transactionInvoice))];
     for (const my of months) {
       const inv = invoice(c.id, my),
         removed = sum(targets.filter((t) => !t.past && t.card === c.id && transactionInvoice(t) === my));
-      if (inv.paid > inv.total - removed)
-        throw Error("Desfaça os pagamentos da fatura antes de excluir estas compras.");
+      const paid = sum(inv.payments.filter((p) => !ignored.includes(p)));
+      if (paid > inv.total - removed) throw Error("Desfaça os pagamentos da fatura antes de excluir estas compras.");
     }
   }
   checkReceipts(targets);

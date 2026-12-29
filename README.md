@@ -46,6 +46,8 @@ Ao trocar o localStorage por outro serviço, a mudança começa em `armazenament
 
 ## Histórico importado
 
+Na importação, o que já foi pago pode virar entradas e saídas reais nas contas ou só histórico.
+
 Lançamentos com `past: true` já foram pagos ou recebidos antes do uso do app. Contam como gasto ou receita do mês, mas ficam fora de saldo, faturas, pendências e cobranças. `batch` identifica a importação, para poder desfazê-la.
 
 ## Ajuda

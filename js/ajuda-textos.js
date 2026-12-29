@@ -257,12 +257,14 @@ const LESSONS = [
       "Em Configurações, exporte um backup antes de começar.",
       "Baixe o modelo e preencha a aba “Lançamentos”, ou use uma das duas planilhas que vocês já têm.",
       "Escolha o arquivo. O programa mostra os meses, os cartões, as pessoas e os totais encontrados.",
-      "Confira até que mês tudo já está pago. Até esse mês, os lançamentos entram como histórico.",
+      "Confira até que mês tudo já está pago.",
+      "Escolha se o que já foi pago deve mudar o saldo e veja como cada conta vai ficar.",
       "Diga quem é cada nome da planilha: gasto de vocês ou de outra pessoa.",
       "Filtre por “Para conferir” e decida linha por linha. Depois, clique em “Importar”.",
     ],
     tips: [
-      "Histórico aparece nos gastos, gráficos e relatórios, mas não muda saldo, faturas nem contas a pagar.",
+      "Para o saldo acompanhar a planilha, escolha lançar nas contas e informe o saldo de antes do primeiro mês.",
+      "Para guardar só anos antigos, escolha histórico: aparece nos relatórios e não muda o saldo.",
       "O que já existe no programa vem desmarcado, para não duplicar.",
       "Comece por um ou dois meses. Se gostar do resultado, importe o resto.",
       "Errou? Clique em “Desfazer” na mesma tela.",
@@ -385,6 +387,8 @@ const BOX_HELP = {
     "Escolha os meses e até quando tudo já está pago. O programa compara os totais escritos na planilha com o que conseguiu ler e avisa se houver diferença.",
   "Cartões e pessoas da planilha":
     "Ligue cada nome da planilha a um cadastro daqui. Se ainda não existe, ele pode ser criado. O número entre parênteses é a quantidade de linhas.",
+  "O que acontece com o saldo":
+    "Compare o saldo de hoje com o de depois da importação. Se o valor final não for o esperado, ajuste antes de importar.",
   "Lançamentos marcados": "Quantas linhas serão acrescentadas se você importar agora.",
   "Despesas a importar": "Soma das despesas marcadas, incluindo o que é de outras pessoas.",
   "Receitas a importar": "Soma das entradas marcadas. Desmarque transferências entre vocês: elas não são receita.",
@@ -562,7 +566,11 @@ const FIELD_HELP = {
   "Sua chave Pix — opcional":
     "Aparece na mensagem para a pessoa saber para onde mandar o dinheiro. Fica guardada neste programa e no backup para a próxima vez.",
   "Já está tudo pago até":
-    "Até este mês, tudo entra como histórico quitado e não muda o saldo. Do mês seguinte em diante, entra como lançamento normal.",
+    "Até este mês, tudo entra como já pago ou recebido. Do mês seguinte em diante, as despesas entram como contas a pagar.",
+  "O que já foi pago deve mudar o saldo?":
+    "Sim: o saldo passa a contar as entradas e saídas dos meses importados. Não: só os gastos e relatórios mudam.",
+  "Saldo da conta antes do primeiro mês":
+    "Quanto havia na conta antes do primeiro mês importado. Soma no saldo inicial da conta e não conta como receita. Se a conta já tem movimento no programa, vem zerado para não contar duas vezes.",
   "Não importar linhas com estas palavras":
     "Separe com ponto e vírgula. Útil para transferências entre vocês, que apareceriam como receita e despesa.",
   "Quando foi pago":

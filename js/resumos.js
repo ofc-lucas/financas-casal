@@ -45,7 +45,8 @@ function closingBox(my) {
   <div class="grid g2"><div><h3>O que foi lançado</h3>${line("Receitas", c.income)}${line("− Gastos", c.expenses)}${line("= Resultado", c.result, sign(c.result))}</div>
   <div><h3>O que passou pelas contas</h3>${line("Saldo no começo do mês", c.start)}${line("+ Entrou", c.cashIn)}${line("− Saiu", c.cashOut)}${line("= Saldo no fim do mês", c.end, sign(c.end))}</div></div>
   ${c.toPay ? `<p class="warn">Falta registrar o pagamento de ${money(c.toPay)}. Esse valor ainda não saiu das contas.</p>` : ""}
-  ${c.past ? `<p class="small muted">Parte deste mês é histórico importado, que não passa pelas contas.</p>` : ""}
+  ${c.start || c.cashIn || c.cashOut ? `<p>As contas terminaram o mês em <strong class="${sign(c.end)}">${money(c.end)}</strong>.</p>` : ""}
+  ${c.pastIncome || c.pastExpenses ? `<div class="note"><strong>O saldo das contas não inclui o histórico importado:</strong> ${money(c.pastIncome)} de receitas e ${money(c.pastExpenses)} de gastos.<br>Para incluir, desfaça a importação e importe de novo com a opção “Sim, lançar entradas e saídas nas contas”.</div>` : ""}
   ${later.length ? `<div class="note"><strong>${money(sum(later))} deste mês constam como pagos em outro mês.</strong> Por isso não aparecem em “Saiu”.<br><button class="no-print" style="margin-top:8px" onclick="fixPaymentDates('${my}')">Corrigir datas</button></div>` : ""}`,
   );
 }

@@ -313,7 +313,8 @@ function monthClosing(my) {
     income: sum(earned),
     expenses: sum(spent),
     result: sum(earned) - sum(spent),
-    past: [...earned, ...spent].some((t) => t.past),
+    pastIncome: sum(earned.filter((t) => t.past)),
+    pastExpenses: sum(spent.filter((t) => t.past)),
     start: end(addMonth(my, -1)),
     cashIn: sum(
       cash.filter((e) => e.delta > 0),

@@ -70,6 +70,9 @@ function startImport(file, parsed) {
         ];
       }),
     ),
+    // Com o saldo de partida na planilha, dá para reconstruir o caminho do dinheiro. Sem ele, só o histórico é seguro.
+    settle: Object.keys(parsed.openings || {}).length ? "cash" : "history",
+    opening: null,
     ignore: "",
     rest: false,
     picked: new Map(),
@@ -282,14 +285,49 @@ function importedCard(name, imp) {
   };
 }
 
-/* Monta as mudanças. Só inclui registros novos: nada do que existe é alterado. */
+/* Saldo antes do primeiro mês importado: o digitado ou o escrito na planilha.
+   Se a conta já tem saldo ou movimento, o valor da planilha contaria o mesmo dinheiro duas vezes. */
+function importOpening(imp, rows) {
+  if (imp.settle !== "cash") return 0;
+  if (imp.opening !== null) return imp.opening;
+  if (account(imp.account).opening || cashEvents().some((e) => e.account === imp.account)) return 0;
+  const first = rows.filter((r) => r.on).reduce((m, r) => (!m || r.my < m ? r.my : m), "");
+  return imp.openings?.[first] || 0;
+}
+
+/* Quanto cada conta tem hoje e quanto terá depois da importação. */
+function importBalances(changes) {
+  const now = today(),
+    after = new Map([[importing.account, 0]]),
+    add = (id, value, date = now) => date <= now && after.set(id, (after.get(id) || 0) + value);
+  changes.forEach(({ collection, record: x }) => {
+    if (collection === "accounts") add(x.id, x.opening - account(x.id).opening);
+    if (collection === "invoicePayments") add(x.account, -x.amount, x.date);
+    if (collection !== "transactions" || x.past) return;
+    if (x.kind === "income") add(x.account, x.amount, x.date);
+    if (x.payment) add(x.payment.account, -x.amount, x.payment.date);
+  });
+  return [...after].map(([id, delta]) => ({ id, before: balance(id, now), after: balance(id, now) + delta }));
+}
+
+/* Monta as mudanças. Só inclui registros novos. A exceção é o saldo inicial da conta, se informado. */
 function importChanges(imp, rows) {
   const batch = "imp" + Date.now().toString(36),
     chosen = rows.filter((r) => r.on),
     changes = [],
     cards = new Map(),
     debtors = new Map(),
-    groups = groupInstallments(chosen, batch);
+    groups = groupInstallments(chosen, batch),
+    cash = imp.settle === "cash",
+    invoices = new Map(),
+    // Pago no vencimento, mas nunca em data futura.
+    payment = (due, person) => ({
+      date: due < today() ? due : today(),
+      account: imp.account,
+      person,
+      method: S.methods[0] || "",
+      note: "Importado",
+    });
   const cardId = (r) => {
     const key = plain(r.card);
     if (imp.cardMap.get(key) !== "new") return imp.cardMap.get(key);
@@ -326,14 +364,21 @@ function importChanges(imp, rows) {
         description: finalDescription(r),
         batch,
       };
-    if (r.past) t.past = true;
+    if (r.past && !cash) t.past = true;
     if (r.kind === "income" || !r.card) t.account = matchByName(S.accounts, r.account || "")?.id || imp.account;
     if (r.kind === "expense") {
       t.cat = r.cat;
       if (r.card) {
         t.card = cardId(r);
         t.invoiceMY = r.my;
-      } else t.due = r.due || r.date;
+        if (r.past && cash) {
+          const key = invoiceKey(t.card, r.my);
+          invoices.set(key, { card: t.card, my: r.my, amount: (invoices.get(key)?.amount || 0) + r.amount });
+        }
+      } else {
+        t.due = r.due || r.date;
+        if (r.past && cash) t.payment = { id: t.id + "-p", ...payment(t.due, t.person), account: t.account };
+      }
       if (r.total > 1) {
         t.installN = r.n;
         t.installTotal = r.total;
@@ -349,7 +394,18 @@ function importChanges(imp, rows) {
     }
     changes.push(put("transactions", t));
   });
-  changes.push(put("imports", { id: batch, name: imp.file.slice(0, 120), date: today(), count: chosen.length }));
+  [...invoices.values()].forEach((x, j) => {
+    const c = card(x.card) || changes.find((y) => y.collection === "cards" && y.record.id === x.card).record;
+    changes.push(put("invoicePayments", { id: `${batch}-f${j}`, ...x, ...payment(onDay(x.my, c.dueDay), imp.person) }));
+  });
+  const opening = importOpening(imp, rows),
+    log = { id: batch, name: imp.file.slice(0, 120), date: today(), count: chosen.length };
+  if (opening) {
+    const a = account(imp.account);
+    changes.push(put("accounts", { ...a, opening: a.opening + opening }));
+    Object.assign(log, { account: a.id, opening });
+  }
+  changes.push(put("imports", log));
   return changes;
 }
 
@@ -379,7 +435,7 @@ function groupInstallments(rows, batch) {
 function viewImports() {
   return `${cardBox(
     "Escolher planilha",
-    `<p>Acrescenta lançamentos de uma só vez. <strong>Nada do que já existe é alterado ou apagado</strong>, e cada importação pode ser desfeita.</p>
+    `<p>Acrescenta lançamentos de uma só vez. <strong>Nenhum lançamento que já existe é alterado ou apagado</strong>, e cada importação pode ser desfeita.</p>
   <div class="row"><button class="primary" onclick="$('#sheetFile').click()">Escolher arquivo .xlsx</button><a class="button" href="modelo-importacao.xlsx" download>Baixar modelo</a><button onclick="exportJSON()">Exportar backup antes</button></div>
   <p class="small muted">Aceita o modelo e as duas planilhas que vocês já usam. O arquivo é lido neste aparelho e não é enviado a lugar nenhum.</p>`,
   )}
@@ -420,6 +476,53 @@ function setImport(field, value) {
   importing[field] = value;
   importing.pageNo = field === "pageNo" ? value : 1;
   render();
+}
+
+function openingImport(value) {
+  try {
+    const text = value.trim(),
+      negative = /^-/.test(text.replace(/[R$\s]/g, ""));
+    setImport("opening", text ? cents(text.replace("-", "")) * (negative ? -1 : 1) : 0);
+  } catch (e) {
+    toast(e.message, true);
+    render();
+  }
+}
+
+/* A escolha que define se o saldo muda, com o resultado à vista antes de confirmar. */
+function importMoney(rows) {
+  const imp = importing,
+    cash = imp.settle === "cash",
+    list = importBalances(importChanges(imp, rows)),
+    others =
+      cash && rows.some((r) => r.on && r.past && whoNames(r).some((n) => !imp.whoMap.get(plain(n)).startsWith("own")));
+  return cardBox(
+    "O que acontece com o saldo",
+    `<div class="formgrid">${selectField(
+      "settle",
+      "O que já foi pago deve mudar o saldo?",
+      simpleOptions(
+        [
+          ["cash", "Sim, lançar entradas e saídas nas contas"],
+          ["history", "Não, guardar só como histórico"],
+        ],
+        imp.settle,
+      ),
+      `onchange="setImport('settle',this.value)"`,
+    )}${cash ? field("opening", "Saldo da conta antes do primeiro mês", (importOpening(imp, rows) / 100).toFixed(2).replace(".", ","), "text", `onchange="openingImport(this.value)"`) : ""}</div>
+  <p>${
+    cash
+      ? "Receitas entram na conta na data delas. Despesas e faturas já pagas saem na data do vencimento."
+      : "Os lançamentos aparecem nos gastos e relatórios, mas não entram nem saem das contas. O saldo não vai mostrar se o mês fechou negativo."
+  }</p>
+  ${list
+    .map(
+      (x) =>
+        `<div class="row between" style="margin:8px 0"><span>${esc(an(x.id))}: saldo de hoje</span><span>${money(x.before)} → <strong class="${x.after < 0 ? "bad" : "good"}">${money(x.after)}</strong></span></div>`,
+    )
+    .join("")}
+  ${others ? `<p class="warn">As compras de outras pessoas entram como dinheiro a receber. Registre os recebimentos ou use a opção de histórico.</p>` : ""}`,
+  );
 }
 
 function mapImport(map, key, value) {
@@ -486,7 +589,6 @@ function importReview() {
         }${imp.skipped.length ? `<br>Abas não lidas: ${imp.skipped.map(esc).join(", ")}.` : ""}</div>`
       : ""
   }
-  ${imp.format === "side" ? `<div class="note">As linhas “Saldo em conta” não são importadas, porque não são receita nova. O saldo de partida fica em Configurações, no <strong>saldo inicial</strong> da conta.</div>` : ""}
   <div class="formgrid">
   ${select("from", "Importar a partir de", monthOptions(imp.from, "Primeiro mês da planilha"))}
   ${select("to", "Importar até", monthOptions(imp.to, "Último mês da planilha"))}
@@ -496,7 +598,7 @@ function importReview() {
   ${field("ignore", "Não importar linhas com estas palavras", imp.ignore, "text", `placeholder="Ex.: rendimentos; transferência" onchange="setImport('ignore',this.value)"`)}
   </div>
   <label><input id="restInstallments" type="checkbox" ${imp.rest ? "checked" : ""} onchange="setImport('rest',this.checked)"> Criar também as parcelas que faltam depois do último mês da planilha</label>
-  <p class="small muted">Até ${esc(labelMY(imp.paidUntil))}, entra como histórico quitado: aparece nos gastos e relatórios, mas não muda saldo nem faturas. Depois disso, entra como lançamento normal: despesas a pagar e receitas que somam no saldo.</p>`,
+  <p class="small muted">Até ${esc(labelMY(imp.paidUntil))}, tudo entra como já pago ou recebido. Depois disso, as despesas entram como contas a pagar e as receitas somam no saldo na data delas.</p>`,
   )}
   ${
     imp.cardMap.size || imp.whoMap.size
@@ -522,9 +624,10 @@ function importReview() {
         )
       : ""
   }
+  ${importMoney(rows)}
   <div class="grid g4">${kpi("Lançamentos marcados", on.length)}${kpi("Despesas a importar", money(sum(on.filter((r) => r.kind === "expense"))), "bad")}${kpi("Receitas a importar", money(sum(on.filter((r) => r.kind === "income"))), "good")}${kpi("Linhas para conferir", waiting, waiting ? "warn" : "good")}</div>
   ${importTable(rows)}
-  <div class="row no-print import-bar"><button class="primary" ${on.length ? "" : "disabled"} onclick="confirmImport()">Importar ${on.length} lançamento(s)</button><button onclick="importing=null;render()">Cancelar</button><span class="small muted">${past.length} histórico · ${on.length - past.length} normais</span></div>`;
+  <div class="row no-print import-bar"><button class="primary" ${on.length ? "" : "disabled"} onclick="confirmImport()">Importar ${on.length} lançamento(s)</button><button onclick="importing=null;render()">Cancelar</button><span class="small muted">${past.length} já pagos · ${on.length - past.length} a pagar ou receber</span></div>`;
 }
 
 function mapField(map, j, x, value, list) {
@@ -570,19 +673,25 @@ function importTable(rows) {
 function confirmImport() {
   const rows = importPlan(importing),
     on = rows.filter((r) => r.on),
-    past = on.filter((r) => r.past).length;
+    past = on.filter((r) => r.past).length,
+    changes = importChanges(importing, rows),
+    balances = importBalances(changes).map((x) => `${an(x.id)}: ${money(x.before)} → ${money(x.after)}`);
   if (
     !on.length ||
     !confirm(
-      `Acrescentar ${on.length} lançamentos?\n\n${past} como histórico quitado, sem mudar saldo nem faturas.\n${on.length - past} como lançamentos normais.\n\nNada do que já existe será alterado, e dá para desfazer.`,
+      `Acrescentar ${on.length} lançamentos?\n\n${past} já pagos ou recebidos${importing.settle === "cash" ? "" : ", só como histórico"}.\n${on.length - past} a pagar ou receber.\n\nSaldo de hoje:\n${balances.join("\n")}\n\nOs lançamentos que já existem não serão alterados, e dá para desfazer.`,
     )
   )
     return;
-  const changes = importChanges(importing, rows),
+  const accounts = changes.filter((c) => c.collection === "accounts").map((c) => put("accounts", account(c.record.id))),
     result = applyChanges(changes);
   if (!result.ok) {
     // Não coube ou outra aba mudou os dados: tira o que entrou, para não deixar a base pela metade.
-    if (unsaved) applyChanges(changes.map((c) => del(c.collection, c.record.id)));
+    if (unsaved)
+      applyChanges([
+        ...changes.filter((c) => c.collection !== "accounts").map((c) => del(c.collection, c.record.id)),
+        ...accounts,
+      ]);
     render();
     toast(result.message || "Não coube no espaço deste navegador. Nada foi importado: tente com menos meses.", true);
     return;
@@ -594,7 +703,10 @@ function confirmImport() {
 
 /* Remove só os lançamentos daquela importação. Cartões e pessoas criados continuam cadastrados. */
 function undoImport(batch) {
-  const targets = S.transactions.filter((t) => t.batch === batch);
+  const targets = S.transactions.filter((t) => t.batch === batch),
+    payments = S.invoicePayments.filter((p) => p.id.startsWith(batch + "-f")),
+    log = S.imports.find((x) => x.id === batch),
+    a = log?.opening && account(log.account);
   if (
     !confirm(
       `Desfazer esta importação? ${targets.length} lançamentos serão excluídos, incluindo os que você editou depois.`,
@@ -602,7 +714,15 @@ function undoImport(batch) {
   )
     return;
   try {
-    save([...deleteTransactions(targets), del("imports", batch)], "Importação desfeita.");
+    save(
+      [
+        ...deleteTransactions(targets, payments),
+        ...payments.map((p) => del("invoicePayments", p.id)),
+        ...(a ? [put("accounts", { ...a, opening: a.opening - log.opening })] : []),
+        del("imports", batch),
+      ],
+      "Importação desfeita.",
+    );
   } catch (e) {
     toast(e.message, true);
   }
