@@ -145,7 +145,7 @@ const dateBR=s=>validDate(s)?s.split("-").reverse().join("/"):esc(s||"—");
 const monthBR=my=>validMY(my)?my.split("-").reverse().join("/"):"—";
 const percent=n=>n.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
 const labelMY=my=>{if(!validMY(my))return"—";const[y,m]=my.split("-");return new Date(+y,+m-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"})};
-const pages={dashboard:"📊 Dashboard",movements:"📋 Movimentações",calendar:"📆 Calendário",cards:"💳 Cartões e faturas",bills:"📅 Contas recorrentes",budget:"🎯 Orçamento",projection:"📈 Projeção anual",goals:"🏆 Metas",assets:"🏦 Patrimônio",projects:"🚀 Projetos",chat:"🤖 Assistente IA",report:"📄 Relatórios",settings:"⚙️ Configurações",editor:"🛠️ Código"};
+const pages={dashboard:"📊 Dashboard",movements:"📋 Movimentações",calendar:"📆 Calendário",cards:"💳 Cartões e faturas",bills:"📅 Contas recorrentes",budget:"🎯 Orçamento",projection:"📈 Projeção anual",goals:"🏆 Metas",assets:"🏦 Patrimônio",projects:"🚀 Projetos",chat:"🤖 Assistente IA",report:"📄 Relatórios",settings:"⚙️ Configurações"};
 const DEFAULT_CATEGORIES=[
 ["Moradia",200000],["Alimentação",150000],["Supermercado",100000],["Transporte",80000],["Saúde",50000],
 ["Educação",50000],["Lazer",60000],["Assinaturas",30000],["Vestuário",40000],["Outros",30000]
@@ -162,8 +162,6 @@ function fresh(){
 let S=fresh();
 const ui={page:"dashboard",month:monthOf(today()),filters:{q:"",month:"current",kind:"",person:"",account:"",card:"",cat:"",status:""},sort:"date",dir:-1,pageNo:1,pageSize:25,selected:new Set(),card:"",chat:[],busy:false};
 let sessionKeys={gemini:"",openai:""};
-let sourceSnapshot="<!DOCTYPE html>\n"+document.documentElement.outerHTML;
-let editingSource="";
 function toast(text,bad=false){
   document.querySelectorAll(".toast").forEach(e=>e.remove());
   const e=document.createElement("div");e.className="toast";e.textContent=text;if(bad)e.style.cssText="background:#b91c1c;color:white";
@@ -410,18 +408,10 @@ function drawPage(){
   $("#title").textContent=pages[ui.page]||"Finanças";
   document.title=(pages[ui.page]||"").replace(/^\S+ /,"")+" — Finanças Pro 5";
   $("#nav").innerHTML=Object.entries(pages).map(([key,title])=>`<button ${ui.page===key?`class="active" aria-current="page"`:""} onclick="go('${key}')">${esc(title)}</button>`).join("");
-  const views={dashboard:viewDashboard,movements:viewMovements,calendar:viewCalendar,cards:viewCards,bills:viewBills,budget:viewBudget,projection:viewProjection,goals:viewGoals,assets:viewAssets,projects:viewProjects,chat:viewChat,report:viewReport,settings:viewSettings,editor:viewEditor};
+  const views={dashboard:viewDashboard,movements:viewMovements,calendar:viewCalendar,cards:viewCards,bills:viewBills,budget:viewBudget,projection:viewProjection,goals:viewGoals,assets:viewAssets,projects:viewProjects,chat:viewChat,report:viewReport,settings:viewSettings};
   $("#content").innerHTML=views[ui.page]();
   labelCells();
   if(ui.page==="movements")bindMovementFilters();
-  if(ui.page==="editor"){
-    $("#code").value=editingSource||sourceSnapshot;
-    $("#code").addEventListener("input",e=>editingSource=e.target.value);
-    $("#code").addEventListener("keydown",e=>{
-      if((e.ctrlKey||e.metaKey)&&e.key==="s"){e.preventDefault();downloadCode()}
-      if(e.key==="Tab"){e.preventDefault();const el=e.target,s=el.selectionStart,k=el.selectionEnd;el.setRangeText("  ",s,k,"end");editingSource=el.value}
-    });
-  }
 }
 /* Copia o título de cada coluna para as células; no celular o CSS mostra esse nome ao lado do valor.
    Como o CSS troca o formato da tabela, os papéis (role) mantêm o sentido para leitores de tela.
@@ -1406,36 +1396,6 @@ function clearAll(){
   try{backupCurrent();const next=fresh();writeState(next);S=next;ui.selected.clear();ui.chat=[];sessionKeys={gemini:"",openai:""};render();toast("Base reiniciada; backup anterior disponível.")}catch(e){toast(e.message,true)}
 }
 
-/* Editor: prévia isolada; não herda o armazenamento nem executa na página principal. */
-function viewEditor(){
-  return cardBox("Editor do arquivo HTML",`<div class="note">O código original desta página é capturado antes de renderizar a interface. A prévia é executada em iframe isolado, sem acesso à base principal. Para aplicar alterações, baixe o arquivo e substitua-o manualmente.</div>
-  <div class="row no-print" style="margin-bottom:12px"><input id="findCode" aria-label="Buscar texto" style="width:200px" placeholder="Buscar texto"><input id="replaceCode" aria-label="Substituir por" style="width:200px" placeholder="Substituir por"><button onclick="findCode()">Próximo</button><button onclick="replaceCode()">Substituir tudo</button><button onclick="previewCode()">Prévia isolada</button><button class="primary" onclick="downloadCode()">Baixar HTML</button></div>
-  <textarea id="code" aria-label="Código HTML" spellcheck="false" style="height:65vh;font:12px/1.5 ui-monospace,monospace"></textarea>`);
-}
-function findCode(){
-  const ta=$("#code"),find=$("#findCode").value;if(!find)return;
-  let index=ta.value.toLowerCase().indexOf(find.toLowerCase(),ta.selectionEnd);
-  if(index<0)index=ta.value.toLowerCase().indexOf(find.toLowerCase());
-  if(index<0){toast("Texto não encontrado.");return}
-  ta.focus();ta.setSelectionRange(index,index+find.length);
-}
-function replaceCode(){
-  const find=$("#findCode").value,rep=$("#replaceCode").value;if(!find)return;
-  const parts=$("#code").value.split(find),count=parts.length-1;
-  if(!count){toast("Texto não encontrado.");return}
-  if(!confirm(`Substituir ${count} ocorrência(s) exatas?`))return;
-  $("#code").value=parts.join(rep);editingSource=$("#code").value;toast("Substituições realizadas.");
-}
-function downloadCode(){
-  const code=$("#code")?.value||editingSource||sourceSnapshot;
-  download(code,`financas_pro5_editado_${today()}.html`,"text/html;charset=utf-8");
-}
-function previewCode(){
-  const code=$("#code").value;editingSource=code;
-  modal("Prévia isolada",`<div class="note">Armazenamento local pode ficar indisponível na prévia isolada. Nenhum dado da base principal é compartilhado.</div><iframe id="previewFrame" sandbox="allow-scripts" style="width:100%;height:65vh;border:1px solid var(--border)" title="Prévia isolada"></iframe>`,()=>closeModal(),"Fechar");
-  $("#previewFrame").srcdoc=code;
-}
-
 /* Inicialização defensiva: falhas não descartam silenciosamente a base. */
 function init(){
   try{
@@ -1444,7 +1404,7 @@ function init(){
   }catch(e){toast("O armazenamento deste navegador está indisponível: nada será salvo. "+e.message,true)}
   render();
   // Ao girar o aparelho, redesenha gráficos no tamanho certo.
-  window.matchMedia?.("(max-width:760px)").addEventListener("change",()=>{if(!$("#modal").open&&!["chat","editor","settings"].includes(ui.page))render()});
+  window.matchMedia?.("(max-width:760px)").addEventListener("change",()=>{if(!$("#modal").open&&!["chat","settings"].includes(ui.page))render()});
   window.addEventListener("storage",e=>{if(e.key===KEY)syncFromOtherTab()});
   window.addEventListener("beforeunload",e=>{if(unsaved)e.preventDefault()});
 }
