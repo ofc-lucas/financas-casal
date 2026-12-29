@@ -354,7 +354,7 @@ function validateState(raw) {
   out.settings = {
     dark: !!out.settings?.dark,
     pix: String(out.settings?.pix || "").slice(0, 100),
-    aiProvider: out.settings?.aiProvider === "openai" ? "openai" : "gemini",
+    aiProvider: ["anthropic", "openai"].includes(out.settings?.aiProvider) ? out.settings.aiProvider : "gemini",
     aiModel: String(out.settings?.aiModel || ""),
     aiEndpoint: validEndpoint(out.settings?.aiEndpoint) ? out.settings.aiEndpoint : "",
   };

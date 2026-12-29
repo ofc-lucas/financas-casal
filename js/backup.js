@@ -39,7 +39,7 @@ function resetScreen() {
   ui.selected.clear();
   ui.chat = [];
   importing = null;
-  sessionKeys = { gemini: "", openai: "" };
+  sessionKeys = emptyKeys();
   render();
 }
 

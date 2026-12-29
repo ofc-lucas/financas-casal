@@ -431,12 +431,15 @@ const LESSONS = [
     title: "🤖 Assistente IA",
     goal: "Fazer perguntas sobre as finanças de vocês. É opcional: o resto do programa funciona sem ele.",
     steps: [
-      "Você precisa de uma chave de acesso da OpenAI ou do Google Gemini, que pode ser cobrada por eles.",
-      "Em Configurações, na caixa “Assistente IA”, escolha o provedor, informe o modelo e a chave.",
+      "Você precisa de uma chave de acesso do Claude (Anthropic), do Google Gemini ou da OpenAI. O uso pode ser cobrado por eles.",
+      "Para usar o Claude, crie uma conta em platform.claude.com, adicione créditos e crie uma chave. A assinatura do aplicativo Claude não serve como chave.",
+      "Em Configurações, na caixa “Assistente IA”, escolha o provedor e cole a chave no campo “Chave da sessão”.",
+      "Com o Claude, clique em “Ver modelos do Claude” e escolha um. Nos outros, digite o nome do modelo. Depois, salve.",
       "Volte a esta tela, escreva a pergunta e autorize o envio.",
     ],
     tips: [
       "Ao autorizar, resumos dos seus gastos, receitas, contas a pagar e metas são enviados a essa empresa. Se não quiser isso, não use esta tela.",
+      "Defina um limite de gasto no site do provedor e nunca compartilhe a chave: quem tem a chave gasta os seus créditos.",
       "A chave some quando a página é fechada ou recarregada. Será preciso digitá-la de novo.",
       "A resposta pode estar errada. Confira os números nas outras telas.",
     ],
@@ -732,7 +735,8 @@ const FIELD_HELP = {
   "Vence dia": "Dia de pagar a fatura.",
   "Limite (R$)": "Limite total do cartão, não o que está disponível hoje.",
   "Orçamento mensal (R$)": "Quanto pretendem gastar por mês nesta categoria. Use 0,00 para não definir limite.",
-  "Modelo — informe um disponível na sua conta": "Nome do modelo de IA, como aparece no site do provedor escolhido.",
+  "Modelo — informe um disponível na sua conta":
+    "Nome do modelo de IA, como aparece no site do provedor. No Claude, use o botão “Ver modelos do Claude” para escolher em uma lista.",
   "Backend próprio opcional — URL HTTPS": "Para quem tem um servidor próprio. Se não sabe o que é, deixe em branco.",
   "Chave da sessão — não persistida":
     "Chave de acesso criada no site do provedor. Não é guardada: some ao fechar ou recarregar a página.",

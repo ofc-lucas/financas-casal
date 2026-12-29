@@ -22,21 +22,12 @@ function viewSettings() {
   ${cardBox(
     "Assistente IA",
     `<div class="note">Chaves ficam apenas na memória desta aba e não entram no backup. Para uso compartilhado, use um backend próprio. O provedor nunca é trocado automaticamente.</div>
-  ${selectField(
-    "provider",
-    "Provedor",
-    simpleOptions(
-      [
-        ["gemini", "Gemini"],
-        ["openai", "OpenAI"],
-      ],
-      S.settings.aiProvider,
-    ),
-  )}
+  ${selectField("provider", "Provedor", simpleOptions(Object.entries(AI_PROVIDERS), S.settings.aiProvider))}
   ${field("model", "Modelo — informe um disponível na sua conta", S.settings.aiModel || "")}
   ${field("endpoint", "Backend próprio opcional — URL HTTPS", S.settings.aiEndpoint || "", "url")}
   ${field("apiKey", "Chave da sessão — não persistida", "", "password", 'autocomplete="off"')}
-  <button onclick="saveAISettings()">Salvar configuração / sessão</button>`,
+  <div id="modelChoice"></div>
+  <div class="row"><button onclick="listClaudeModels()">Ver modelos do Claude</button><button class="primary" onclick="saveAISettings()">Salvar configuração / sessão</button></div>`,
   )}
   ${cardBox("Backup e recuperação", `<div class="row"><button onclick="exportJSON()">Exportar JSON</button><button onclick="$('#importFile').click()">Importar JSON</button><button onclick="exportCSV(false)">CSV completo</button><button onclick="recoverPrevious()">Recuperar pré-importação</button>${damagedCopy() !== null ? `<button onclick="downloadDamaged()">Baixar cópia danificada</button>` : ""}</div><p class="muted small">Importações substituem a base após validação. Um backup anterior é salvo antes da troca.</p><p><button onclick="importLegacyBrowser()">Importar dados v3 deste navegador</button></p><p><button class="danger" onclick="clearAll()">Apagar dados desta versão</button></p>`)}
   </div>`;

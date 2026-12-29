@@ -72,6 +72,11 @@ Importação de planilhas
 
 HISTÓRICO
 ---------
+29/12/2026 - Claude no Assistente IA
+- O Claude virou uma opção de provedor, com lista dos modelos da conta. Gemini e OpenAI continuam.
+- A chave é digitada por quem usa e fica só na memória da aba. Nunca vai para o código, backup ou GitHub.
+- Falta testar com uma chave de verdade.
+
 29/12/2026 - União à main
 - A versão nova foi para a main. Saíram dela a V4, a cópia da V5 e os dois importadores antigos.
 - Para voltar atrás, o último commit da versão antiga é 0537b03.
