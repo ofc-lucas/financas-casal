@@ -24,44 +24,47 @@ function forecastCards() {
   ${notes.length ? `<div class="note">${notes.join("<br>")}</div>` : ""}`;
 }
 
-/* A frase principal é o que ficou nas contas, já com o saldo que veio do mês anterior.
-   Se há histórico, que não passa pelas contas, só dá para falar de receitas e gastos. */
-function closingText(c) {
-  const left = c.end - c.toPay,
-    after = c.toPay ? " depois de pagar o que falta" : "",
+/* Fechamento do mês em três partes: o valor que ficou, uma frase de contexto e a conta que leva até ele.
+   Histórico não passa pelas contas: se o mês só tem isso, a conta mostrada é receitas menos gastos. */
+function closingBox(my) {
+  const c = monthClosing(my),
+    later = paidLater(my),
+    history = c.pastIncome || c.pastExpenses,
+    onlyHistory = history && !c.cashIn && !c.cashOut,
+    left = onlyHistory ? c.result : c.end - c.toPay,
+    tone = left < 0 ? "bad" : "good",
     result =
       c.result < 0
         ? `os gastos passaram as receitas em ${money(-c.result)}`
         : c.result
           ? `as receitas passaram os gastos em ${money(c.result)}`
           : "receitas e gastos ficaram iguais";
-  if (!c.income && !c.expenses && !c.cashIn && !c.cashOut && !c.toPay) return "<p>Nenhum movimento neste mês.</p>";
-  if (c.pastIncome || c.pastExpenses)
-    return `<p><strong class="${c.result < 0 ? "bad" : "good"}">Neste mês, ${result}.</strong></p>`;
-  return `<p><strong class="${left < 0 ? "bad" : "good"}">${
-    left < 0
-      ? `Mês negativo: faltam ${money(-left)} nas contas${after}.`
-      : left
-        ? `Mês positivo: sobram ${money(left)} nas contas${after}.`
-        : `As contas ficam zeradas${after}.`
-  }</strong></p>
-  <p>Só neste mês, ${result}.${c.start ? ` Do mês anterior, ${c.start < 0 ? "faltavam" : "sobraram"} ${money(Math.abs(c.start))}.` : ""}</p>`;
-}
-
-/* Responde se o mês fechou no azul e mostra o caminho do dinheiro nas contas. */
-function closingBox(my) {
-  const c = monthClosing(my),
-    later = paidLater(my),
-    line = (label, value, cls = "") =>
-      `<div class="row between" style="margin:8px 0"><span>${label}</span><strong class="${cls}">${money(value)}</strong></div>`,
-    sign = (v) => (v < 0 ? "bad" : "good");
+  if (!c.income && !c.expenses && !c.cashIn && !c.cashOut && !c.toPay && !later.length)
+    return cardBox("Fechamento do mês", empty("Nenhum movimento neste mês."));
+  const steps = onlyHistory
+    ? [
+        ["", "Receitas", c.income],
+        ["−", "Gastos", c.expenses],
+      ]
+    : [
+        ["", "Saldo anterior", c.start],
+        ["+", "Entrou", c.cashIn],
+        ["−", "Saiu", c.cashOut],
+        ...(c.toPay ? [["−", "Falta pagar", c.toPay]] : []),
+      ];
   return cardBox(
     "Fechamento do mês",
-    `${closingText(c)}
-  <div class="grid g2"><div><h3>O que foi lançado</h3>${line("Receitas", c.income)}${line("− Gastos", c.expenses)}${line("= Resultado só do mês", c.result, sign(c.result))}</div>
-  <div><h3>O que passou pelas contas</h3>${line("Saldo no começo do mês", c.start)}${line("+ Entrou", c.cashIn)}${line("− Saiu", c.cashOut)}${line("= Saldo no fim do mês", c.end, sign(c.end))}</div></div>
-  ${c.toPay ? `<p class="warn">Falta registrar o pagamento de ${money(c.toPay)}. Esse valor ainda não saiu das contas.</p>` : ""}
-  ${c.pastIncome || c.pastExpenses ? `<div class="note"><strong>O saldo das contas não inclui o histórico importado:</strong> ${money(c.pastIncome)} de receitas e ${money(c.pastExpenses)} de gastos.<br>Para incluir, desfaça a importação e importe de novo com a opção “Sim, lançar entradas e saídas nas contas”.</div>` : ""}
+    `<div class="closing-top"><span class="closing-tag ${tone}">${left < 0 ? "Mês negativo" : "Mês positivo"}</span>
+  <strong class="closing-value ${tone}">${money(left)}</strong>
+  <span class="muted">${onlyHistory ? "Receitas menos gastos do mês" : c.toPay ? "Fica nas contas depois de pagar o que falta deste mês" : "Ficou nas contas no fim do mês"}</span></div>
+  <dl class="closing-steps">${steps
+    .map(
+      ([sign, label, value]) =>
+        `<div><dt>${sign ? `<span class="closing-sign">${sign}</span>` : ""}${label}</dt><dd class="${value < 0 ? "bad" : ""}">${money(value)}</dd></div>`,
+    )
+    .join("")}</dl>
+  ${onlyHistory ? "" : `<p class="muted closing-note">Só neste mês, sem o saldo anterior, ${result}.</p>`}
+  ${history ? `<div class="note"><strong>O saldo das contas não inclui o histórico importado:</strong> ${money(c.pastIncome)} de receitas e ${money(c.pastExpenses)} de gastos.<br>Para incluir, desfaça a importação e importe de novo com a opção “Sim, lançar entradas e saídas nas contas”.</div>` : ""}
   ${later.length ? `<div class="note"><strong>${money(sum(later))} deste mês constam como pagos em outro mês.</strong> Por isso não aparecem em “Saiu”.<br><button class="no-print" style="margin-top:8px" onclick="fixPaymentDates('${my}')">Corrigir datas</button></div>` : ""}`,
   );
 }

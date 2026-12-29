@@ -411,7 +411,7 @@ const BOX_HELP = {
     "Soma das despesas com data neste mês, pagas ou não. Compras no cartão contam no mês da compra; as parceladas, uma parcela por mês. Em compras divididas, entra só a parte de vocês.",
   "Receitas do mês": "Soma das receitas com data neste mês. Transferências entre contas de vocês não entram.",
   "Fechamento do mês":
-    "A frase principal mostra o que ficou nas contas, já com o saldo do mês anterior. O “resultado só do mês” é o que vocês receberam menos o que gastaram, sem esse saldo. Ao lado, o dinheiro que passou pelas contas, pela data de cada pagamento. Os dois podem ser diferentes: uma conta de janeiro paga em fevereiro é gasto de janeiro e saída de fevereiro.",
+    "O valor grande é o que fica nas contas no fim do mês: saldo anterior, mais o que entrou, menos o que saiu e o que ainda falta pagar deste mês. Cada pagamento conta no mês em que foi feito. A frase abaixo compara só as receitas e os gastos do mês, sem o saldo anterior.",
   "Saídas efetivas do mês":
     "Dinheiro que saiu das contas neste mês, pela data em que cada pagamento foi feito. Inclui faturas pagas. Se você quitou uma conta antiga com a data de hoje, ela aparece no mês de hoje.",
   "Ainda a pagar no período": "Contas, despesas e faturas que vencem neste mês e ainda não foram pagas.",
