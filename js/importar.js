@@ -486,6 +486,7 @@ function importReview() {
         }${imp.skipped.length ? `<br>Abas não lidas: ${imp.skipped.map(esc).join(", ")}.` : ""}</div>`
       : ""
   }
+  ${imp.format === "side" ? `<div class="note">As linhas “Saldo em conta” não são importadas, porque não são receita nova. O saldo de partida fica em Configurações, no <strong>saldo inicial</strong> da conta.</div>` : ""}
   <div class="formgrid">
   ${select("from", "Importar a partir de", monthOptions(imp.from, "Primeiro mês da planilha"))}
   ${select("to", "Importar até", monthOptions(imp.to, "Último mês da planilha"))}

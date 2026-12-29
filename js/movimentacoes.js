@@ -554,13 +554,39 @@ function bulkDelete() {
   }
 }
 
-function paymentForm(amount, callback, title = "Registrar pagamento", allowAmount = false) {
+/* Data de cada pagamento: a informada ou a do próprio vencimento. */
+const paidOn = (f, due) => (f.when === "due" ? due : f.date);
+
+/* Contas já vencidas podem ter sido pagas no dia. Se são de meses anteriores, a pessoa precisa escolher:
+   sugerir hoje jogaria a saída para o mês errado. */
+function whenField(dues) {
+  if (dues.some((d) => d > today()) || dues.every((d) => d === today())) return "";
+  const old = dues.some((d) => monthOf(d) < monthOf(today())),
+    list = [
+      ["due", dues.length === 1 ? `No vencimento, ${dateBR(dues[0])}` : "Cada uma no seu vencimento"],
+      ["date", "Em outra data"],
+    ];
+  return selectField(
+    "when",
+    "Quando foi pago",
+    simpleOptions(old ? [["", "Escolha…"], ...list] : list, old ? "" : "date"),
+    `required onchange="payDateField()"`,
+  );
+}
+
+function payDateField() {
+  const when = $("[name=when]");
+  if (when) $("#payDateBox").hidden = when.value !== "date";
+}
+
+function paymentForm(amount, callback, dues, title = "Registrar pagamento", allowAmount = false) {
   modal(
     title,
     `<div class="note">Valor: <strong>${money(amount)}</strong>. O pagamento afeta o saldo da conta na data efetiva.</div><div class="formgrid">
   ${selectField("account", "Conta de origem", options(S.accounts, S.accounts[0]?.id))}
   ${selectField("person", "Quem pagou", options(S.people, S.people[0]?.id))}
-  ${field("date", "Data efetiva", today(), "date", "required")}
+  ${whenField(dues)}
+  <div id="payDateBox">${field("date", "Data efetiva", today(), "date", "required")}</div>
   ${selectField(
     "method",
     "Meio",
@@ -577,11 +603,12 @@ function paymentForm(amount, callback, title = "Registrar pagamento", allowAmoun
     },
     "Confirmar pagamento",
   );
+  payDateField();
 }
 
-const newPayment = (f) => ({
+const newPayment = (f, due) => ({
   id: id(),
-  date: f.date,
+  date: paidOn(f, due),
   account: f.account,
   person: f.person,
   method: f.method,
@@ -591,9 +618,12 @@ const newPayment = (f) => ({
 function payExpense(tid) {
   const t = S.transactions.find((t) => t.id === tid);
   if (!t || t.kind !== "expense" || t.card || t.payment || t.past) return;
-  paymentForm(t.amount, (f) => {
-    commit([put("transactions", { ...t, payment: newPayment(f) })], "Pagamento registrado.");
-  });
+  const due = t.due || t.date;
+  paymentForm(
+    t.amount,
+    (f) => commit([put("transactions", { ...t, payment: newPayment(f, due) })], "Pagamento registrado."),
+    [due],
+  );
 }
 
 function undoExpense(tid) {
@@ -618,10 +648,51 @@ function bulkPay() {
   paymentForm(
     sum(targets),
     (f) => {
-      const changes = targets.map((t) => put("transactions", { ...t, payment: newPayment(f) }));
+      const changes = targets.map((t) => put("transactions", { ...t, payment: newPayment(f, t.due || t.date) }));
       ui.selected.clear();
       commit(changes, `${targets.length} pagamentos registrados.`);
     },
+    targets.map((t) => t.due || t.date),
     "Pagamento em lote",
   );
+}
+
+/* Corrige de uma vez a data de pagamentos já registrados no mês errado. */
+function fixPaymentDates(my) {
+  const list = paidLater(my);
+  if (!list.length) return;
+  modal(
+    "Corrigir datas de pagamento",
+    `<div class="note">Vencimentos de ${esc(labelMY(my))} registrados como pagos em outro mês. Desmarque o que foi pago com atraso de verdade.</div>
+  ${selectField(
+    "when",
+    "Nova data",
+    simpleOptions(
+      [
+        ["due", "Cada uma no seu vencimento"],
+        ["date", "Uma data só"],
+      ],
+      "due",
+    ),
+    'onchange="payDateField()"',
+  )}
+  <div id="payDateBox">${field("date", "Data efetiva", onDay(my, 31), "date", "required")}</div>
+  ${list
+    .map(
+      (x, j) =>
+        `<div class="row between" style="margin:10px 0"><label><input type="checkbox" name="pay${j}" checked> ${esc(x.label)}<br><small class="muted">Vencia ${dateBR(x.due)} · registrado em ${dateBR(x.date)}</small></label><strong>${money(x.amount)}</strong></div>`,
+    )
+    .join("")}`,
+    (f) => {
+      const chosen = list.filter((x, j) => f["pay" + j]);
+      if (!chosen.length) throw Error("Marque pelo menos um pagamento.");
+      if (!validDate(f.date)) throw Error("Data inválida.");
+      commit(
+        chosen.map((x) => x.move(paidOn(f, x.due))),
+        `${chosen.length} data(s) corrigida(s).`,
+      );
+    },
+    "Corrigir datas",
+  );
+  payDateField();
 }

@@ -66,7 +66,7 @@ function payInvoice(cid, my) {
             card: cid,
             my,
             amount,
-            date: f.date,
+            date: paidOn(f, i.due),
             account: f.account,
             person: f.person,
             method: f.method,
@@ -76,6 +76,7 @@ function payInvoice(cid, my) {
         "Pagamento da fatura registrado; saldo da conta atualizado.",
       );
     },
+    [i.due],
     "Pagar fatura " + cn(cid) + " — " + monthBR(my),
     true,
   );

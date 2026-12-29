@@ -79,7 +79,8 @@ const LESSONS = [
     steps: [
       "Confira o mês no topo da página.",
       "No alto, veja o saldo de hoje, quanto falta pagar até o fim do mês e quanto deve sobrar depois de pagar tudo.",
-      "Olhe primeiro o aviso de contas vencidas, se aparecer, e resolva pelo botão “Pagar” ao lado de cada uma.",
+      "Em “Fechamento do mês”, veja se o mês ficou positivo ou negativo.",
+      "Olhe o aviso de contas vencidas, se aparecer, e resolva pelo botão “Pagar” ao lado de cada uma.",
       "Nos quatro números seguintes, compare quanto vocês gastaram, receberam e efetivamente pagaram, e quanto ainda falta pagar.",
       "Em “Contas financeiras”, veja quanto terá cada conta no fim do mês escolhido.",
       "Nos gráficos, compare os últimos seis meses e veja que categorias passaram do orçamento.",
@@ -405,8 +406,10 @@ const BOX_HELP = {
   "Gastos por competência":
     "Soma das despesas com data neste mês, pagas ou não. Compras no cartão contam no mês da compra; as parceladas, uma parcela por mês. Em compras divididas, entra só a parte de vocês.",
   "Receitas do mês": "Soma das receitas com data neste mês. Transferências entre contas de vocês não entram.",
+  "Fechamento do mês":
+    "O resultado é o que vocês receberam menos o que gastaram no mês. Ao lado, o dinheiro que passou pelas contas, pela data de cada pagamento. Os dois podem ser diferentes: uma conta de janeiro paga em fevereiro é gasto de janeiro e saída de fevereiro.",
   "Saídas efetivas do mês":
-    "Dinheiro que saiu das contas neste mês, incluindo pagamentos de fatura. Transferências não entram.",
+    "Dinheiro que saiu das contas neste mês, pela data em que cada pagamento foi feito. Inclui faturas pagas. Se você quitou uma conta antiga com a data de hoje, ela aparece no mês de hoje.",
   "Ainda a pagar no período": "Contas, despesas e faturas que vencem neste mês e ainda não foram pagas.",
   "Contas financeiras — saldo no fim do período":
     "Saldo de cada conta no último dia do mês escolhido: saldo inicial, mais o que entrou, menos o que saiu, contando os lançamentos já registrados até lá. Contas ainda não pagas não são descontadas.",
@@ -501,6 +504,8 @@ const FORM_HELP = {
     "Confirme de qual conta saiu o dinheiro e em que data. O saldo dessa conta diminui a partir dessa data.",
   "Pagamento em lote":
     "Paga de uma vez todas as despesas selecionadas, com a mesma conta, data e pessoa. Cada uma mantém o seu valor.",
+  "Corrigir datas de pagamento":
+    "Use quando a conta foi paga no mês certo, mas registrada aqui com outra data. Muda só a data: valor, conta e pessoa continuam iguais.",
   "Pagar fatura":
     "O valor já vem com o total que falta. Para pagar só uma parte, digite um valor menor; o restante continua pendente.",
   Fatura: "Resumo da fatura e pagamentos já feitos. “Desfazer” remove um pagamento registrado por engano.",
@@ -560,6 +565,8 @@ const FIELD_HELP = {
     "Até este mês, tudo entra como histórico quitado e não muda o saldo. Do mês seguinte em diante, entra como lançamento normal.",
   "Não importar linhas com estas palavras":
     "Separe com ponto e vírgula. Útil para transferências entre vocês, que apareceriam como receita e despesa.",
+  "Quando foi pago":
+    "O dinheiro sai do saldo nesta data. Ao registrar contas antigas, escolha o vencimento para a saída ficar no mês certo.",
   "Data efetiva": "Dia em que o dinheiro saiu da conta, mesmo que seja diferente do vencimento.",
   "Valor previsto (R$)": "Quanto a conta costuma custar. Ao registrar cada mês, você informa o valor real.",
   Recorrência: "De quanto em quanto tempo a conta se repete, a partir do mês de início.",

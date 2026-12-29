@@ -24,6 +24,32 @@ function forecastCards() {
   ${notes.length ? `<div class="note">${notes.join("<br>")}</div>` : ""}`;
 }
 
+/* Responde se o mês fechou no azul e mostra o caminho do dinheiro nas contas. */
+function closingBox(my) {
+  const c = monthClosing(my),
+    later = paidLater(my),
+    line = (label, value, cls = "") =>
+      `<div class="row between" style="margin:8px 0"><span>${label}</span><strong class="${cls}">${money(value)}</strong></div>`,
+    sign = (v) => (v < 0 ? "bad" : "good");
+  return cardBox(
+    "Fechamento do mês",
+    `<p><strong class="${sign(c.result)}">${
+      c.result < 0
+        ? `Mês negativo: os gastos passaram as receitas em ${money(-c.result)}.`
+        : c.result
+          ? `Mês positivo: sobraram ${money(c.result)}.`
+          : c.income || c.expenses
+            ? "Receitas e gastos ficaram iguais."
+            : "Nenhum gasto ou receita neste mês."
+    }</strong></p>
+  <div class="grid g2"><div><h3>O que foi lançado</h3>${line("Receitas", c.income)}${line("− Gastos", c.expenses)}${line("= Resultado", c.result, sign(c.result))}</div>
+  <div><h3>O que passou pelas contas</h3>${line("Saldo no começo do mês", c.start)}${line("+ Entrou", c.cashIn)}${line("− Saiu", c.cashOut)}${line("= Saldo no fim do mês", c.end, sign(c.end))}</div></div>
+  ${c.toPay ? `<p class="warn">Falta registrar o pagamento de ${money(c.toPay)}. Esse valor ainda não saiu das contas.</p>` : ""}
+  ${c.past ? `<p class="small muted">Parte deste mês é histórico importado, que não passa pelas contas.</p>` : ""}
+  ${later.length ? `<div class="note"><strong>${money(sum(later))} deste mês constam como pagos em outro mês.</strong> Por isso não aparecem em “Saiu”.<br><button class="no-print" style="margin-top:8px" onclick="fixPaymentDates('${my}')">Corrigir datas</button></div>` : ""}`,
+  );
+}
+
 function viewDashboard() {
   const my = ui.month,
     expenses = spentIn(my),
@@ -50,6 +76,7 @@ function viewDashboard() {
   return `${forecastCards()}<div class="note">📅 ${esc(labelMY(my))}. Gastos seguem a competência dos lançamentos; fluxo de caixa segue a data efetiva dos pagamentos. Transferências não são despesas.</div>
   ${late.length ? `<div class="card warn"><strong>⚠️ ${late.length} obrigação(ões) vencida(s): ${money(sum(late))}</strong></div>` : ""}
   ${earlier.length ? cardBox("Vencidas de meses anteriores", obligationTable(earlier)) : ""}
+  ${closingBox(my)}
   <div class="grid g4">${kpi("Gastos por competência", money(sum(expenses)))}${kpi("Receitas do mês", money(income), "good")}${kpi("Saídas efetivas do mês", money(out), "bad")}${kpi("Ainda a pagar no período", money(sum(obs)), "warn")}</div>
   <div class="grid g2">
   ${cardBox("Contas financeiras — saldo no fim do período", S.accounts.map((a) => `<div class="row between"><span>${esc(a.name)} · ${esc(pn(a.person))}</span><strong class="${balance(a.id, onDay(my, 31)) < 0 ? "bad" : "good"}">${money(balance(a.id, onDay(my, 31)))}</strong></div><hr style="border:0;border-top:1px solid var(--border)">`).join("") || empty("Cadastre uma conta."))}
@@ -114,6 +141,7 @@ function viewReport() {
     expenses = spentIn(my),
     real = realCash(my);
   return `<div class="row between no-print" style="margin-bottom:14px"><span>Relatório ${esc(labelMY(my))}</span><div class="row"><button onclick="window.print()">Imprimir / PDF</button><button onclick="exportCSV(false)">CSV</button></div></div>
+  ${closingBox(my)}
   <div class="grid g4">${kpi("Gastos por competência", money(sum(expenses)))}${kpi(
     "Entradas de caixa",
     money(

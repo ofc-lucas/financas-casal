@@ -33,7 +33,7 @@ test("toda janela tem explicação",()=>{
   var titulos=[];modal=t=>titulos.push(t);movementFields=()=>{};
   movement();movement("",S.transactions[2].id);editMovement(S.transactions[0].id);deleteMovement(S.transactions[0].id);payExpense(S.transactions[2].id);
   ui.filters.month="";ui.selected.add(S.transactions[2].id);bulkPay();
-  invoiceDetails("c1","2026-12");payInvoice("c1","2026-12");editBill();editBill("b");payBill("b","2026-12");
+  S.transactions.push({id:"tarde",kind:"expense",amount:1,date:"2026-01-05",due:"2026-01-05",person:"p1",cat:S.categories[0].id,payment:{date:"2026-12-28",account:"wallet",person:"p1"}});payExpense("tarde");fixPaymentDates("2026-01");invoiceDetails("c1","2026-12");payInvoice("c1","2026-12");editBill();editBill("b");payBill("b","2026-12");
   editGoal();editGoal("g");goalTransfer("g",true);goalTransfer("g",false);editAsset();editAsset("x");editProject();editProject("p");
   bindAvatarPreview=()=>{};editPerson();editPerson("p1");editAccount();editAccount("a2");editCard();editCard("c1");editCategory();editCategory(S.categories[0].id);editMethods();
   applyChanges([put("debtors",{id:"d",name:"Ana"})]);criar({shared:"on",share_d:"50,00"});editDebtor();editDebtor("d");receiveFrom("d");updateCharge=()=>{};chargeDebtor("d");`);

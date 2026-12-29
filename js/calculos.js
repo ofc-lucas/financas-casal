@@ -303,6 +303,54 @@ function realCash(my) {
   return monthCash(my).filter((e) => !e.transfer);
 }
 
+/* Fechamento do mês: por lançamentos (o que foi gasto e recebido) e nas contas (o que entrou e saiu de fato). */
+function monthClosing(my) {
+  const cash = realCash(my),
+    earned = S.transactions.filter((t) => t.kind === "income" && monthOf(t.date) === my),
+    spent = spentIn(my),
+    end = (m) => sum(S.accounts, (a) => balance(a.id, onDay(m, 31)));
+  return {
+    income: sum(earned),
+    expenses: sum(spent),
+    result: sum(earned) - sum(spent),
+    past: [...earned, ...spent].some((t) => t.past),
+    start: end(addMonth(my, -1)),
+    cashIn: sum(
+      cash.filter((e) => e.delta > 0),
+      (e) => e.delta,
+    ),
+    cashOut: -sum(
+      cash.filter((e) => e.delta < 0),
+      (e) => e.delta,
+    ),
+    end: end(my),
+    toPay: sum(obligations(my)),
+  };
+}
+
+/* O que vencia no mês e foi registrado como pago em um mês posterior. */
+function paidLater(my) {
+  const expenses = S.transactions
+      .filter((t) => t.payment && monthOf(t.due || t.date) === my && monthOf(t.payment.date) > my)
+      .map((t) => ({
+        amount: t.amount,
+        label: t.description || "Despesa",
+        due: t.due || t.date,
+        date: t.payment.date,
+        move: (date) => put("transactions", { ...t, payment: { ...t.payment, date } }),
+      })),
+    invoices = S.invoicePayments
+      .filter((p) => p.my === my && monthOf(p.date) > my)
+      .map((p) => ({
+        amount: p.amount,
+        label: "Fatura " + cn(p.card),
+        due: invoice(p.card, my).due,
+        date: p.date,
+        move: (date) => put("invoicePayments", { ...p, date }),
+      }));
+  return [...expenses, ...invoices];
+}
+
 /* Conta que guarda dinheiro de meta: não está livre para pagar despesas. */
 const isReserve = (a) => !!a.reserve || S.goals.some((g) => g.account === a.id);
 
