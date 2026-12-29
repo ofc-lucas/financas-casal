@@ -27,7 +27,7 @@ td.wrap{white-space:normal;min-width:150px;max-width:320px}.badge{display:inline
 .filters{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:8px;margin-bottom:14px}.actions{display:flex;gap:5px}.actions button{padding:5px 8px;font-size:12px}
 .note{background:var(--bg);padding:10px;border-radius:8px;font-size:12px;line-height:1.6;margin-bottom:12px}.empty{padding:30px;text-align:center;color:var(--muted)}
 dialog{border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);width:min(720px,95vw);max-height:92dvh;padding:0;box-shadow:0 20px 80px #0005}
-dialog::backdrop{background:#0008}dialog h3{margin:0}dialog .head,dialog .foot{padding:14px 18px;display:flex;justify-content:space-between;gap:8px;background:var(--card)}dialog .head{border-bottom:1px solid var(--border)}dialog .foot{border-top:1px solid var(--border);justify-content:flex-end}dialog .body{padding:18px}
+dialog::backdrop{background:#0008}dialog h3{margin:0}dialog .head,dialog .foot{padding:14px 18px;display:flex;justify-content:space-between;gap:8px;background:var(--card)}dialog .head{border-bottom:1px solid var(--border)}dialog .foot{border-top:1px solid var(--border);justify-content:flex-end}dialog .body{padding:18px}dialog .head,dialog .foot{position:sticky;z-index:1}dialog .head{top:0}dialog .foot{bottom:0;flex-wrap:wrap}#modalError{flex:1 1 100%;margin:0;font-weight:600}#modalError:empty{display:none}
 .field{margin-bottom:12px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.formgrid .full{grid-column:1/-1}
 .toast{position:fixed;bottom:20px;right:20px;max-width:min(480px,90vw);background:var(--text);color:var(--card);padding:12px 18px;border-radius:10px;z-index:100;box-shadow:0 5px 30px #0003}
 .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.day{padding:8px;border:1px solid var(--border);border-radius:8px;min-height:90px;font-size:11px}.day b{display:block;margin-bottom:6px}.day.today{border:2px solid var(--primary)}.day button{font-size:10px;padding:3px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
@@ -136,7 +136,8 @@ let editingSource="";
 function toast(text,bad=false){
   document.querySelectorAll(".toast").forEach(e=>e.remove());
   const e=document.createElement("div");e.className="toast";e.textContent=text;if(bad)e.style.background="#b91c1c";
-  document.body.append(e);setTimeout(()=>e.remove(),5000);
+  // A janela de cadastro fica acima de toda a página; o aviso precisa estar dentro dela para aparecer.
+  const d=$("#modal");(d.open?d:document.body).append(e);setTimeout(()=>e.remove(),5000);
 }
 
 /* Gravação segura.
@@ -230,14 +231,19 @@ function selectField(name,label,html,extra=""){
 }
 function modal(title,html,handler,button="Salvar"){
   const d=$("#modal");
-  d.innerHTML=`<form id="modalForm"><div class="head"><h3>${esc(title)}</h3><button type="button" onclick="closeModal()" aria-label="Fechar">✕</button></div><div class="body">${html}</div><div class="foot"><button type="button" onclick="closeModal()">Cancelar</button><button class="primary">${esc(button)}</button></div></form>`;
+  d.innerHTML=`<form id="modalForm"><div class="head"><h3>${esc(title)}</h3><button type="button" onclick="closeModal()" aria-label="Fechar">✕</button></div><div class="body">${html}</div><div class="foot"><p id="modalError" class="bad" role="alert"></p><button type="button" onclick="closeModal()">Cancelar</button><button class="primary">${esc(button)}</button></div></form>`;
   $("#modalForm").addEventListener("submit",e=>{
     e.preventDefault();
-    try{handler(Object.fromEntries(new FormData(e.currentTarget)))}catch(err){toast(err.message,true)}
+    $("#modalError").textContent="";
+    try{handler(Object.fromEntries(new FormData(e.currentTarget)))}catch(err){$("#modalError").textContent=err.message}
   });
   if(!d.open)d.showModal();
 }
-function closeModal(){if($("#modal").open)$("#modal").close()}
+function closeModal(){
+  const d=$("#modal");if(!d.open)return;
+  d.querySelectorAll(".toast").forEach(e=>document.body.append(e));
+  d.close();
+}
 $("#modal").addEventListener("click",e=>{if(e.target===$("#modal"))closeModal()});
 $("#modal").addEventListener("close",syncFromOtherTab);
 function go(page){ui.page=page;ui.selected.clear();ui.pageNo=1;$("#sidebar").classList.remove("open");render()}
