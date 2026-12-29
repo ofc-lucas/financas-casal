@@ -248,6 +248,31 @@ const LESSONS = [
     quiz: ["Fluxo líquido negativo significa o quê?", "Que saiu mais dinheiro das contas do que entrou naquele mês."],
   },
   {
+    id: "imports",
+    page: "imports",
+    title: "📥 Importar planilhas",
+    goal: "Trazer gastos antigos ou muitos lançamentos de uma vez, sem mexer no que já existe.",
+    steps: [
+      "Em Configurações, exporte um backup antes de começar.",
+      "Baixe o modelo e preencha a aba “Lançamentos”, ou use uma das duas planilhas que vocês já têm.",
+      "Escolha o arquivo. O programa mostra os meses, os cartões, as pessoas e os totais encontrados.",
+      "Confira até que mês tudo já está pago. Até esse mês, os lançamentos entram como histórico.",
+      "Diga quem é cada nome da planilha: gasto de vocês ou de outra pessoa.",
+      "Filtre por “Para conferir” e decida linha por linha. Depois, clique em “Importar”.",
+    ],
+    tips: [
+      "Histórico aparece nos gastos, gráficos e relatórios, mas não muda saldo, faturas nem contas a pagar.",
+      "O que já existe no programa vem desmarcado, para não duplicar.",
+      "Comece por um ou dois meses. Se gostar do resultado, importe o resto.",
+      "Errou? Clique em “Desfazer” na mesma tela.",
+    ],
+    practice: "Baixe o modelo, preencha duas linhas inventadas, importe e depois desfaça.",
+    quiz: [
+      "Você importou os gastos de 2024 como histórico. O saldo de hoje muda?",
+      "Não. Esse dinheiro já saiu há muito tempo. Os gastos aparecem só nos meses de 2024.",
+    ],
+  },
+  {
     id: "projection",
     page: "projection",
     title: "📈 Projeção anual",
@@ -339,7 +364,7 @@ const LESSONS = [
       "Se importou o arquivo errado, use “Recuperar pré-importação” logo em seguida.",
     ],
     tips: [
-      "Importar substitui tudo o que está no programa. Não serve para juntar dois aparelhos.",
+      "Importar um JSON substitui tudo o que está no programa. Para acrescentar lançamentos, use “Importar planilhas”.",
       "O arquivo não tem senha. Não o envie para outras pessoas nem o publique.",
       "Limpar os dados do navegador apaga tudo. Façam um backup por semana.",
     ],
@@ -352,6 +377,22 @@ const LESSONS = [
 ];
 
 const BOX_HELP = {
+  // Importar planilhas
+  "Escolher planilha":
+    "O modelo serve para qualquer lançamento novo e traz uma aba que explica o preenchimento. As planilhas que vocês já usam podem ser lidas direto, sem copiar nada.",
+  "Conferir antes de importar":
+    "Escolha os meses e até quando tudo já está pago. O programa compara os totais escritos na planilha com o que conseguiu ler e avisa se houver diferença.",
+  "Cartões e pessoas da planilha":
+    "Ligue cada nome da planilha a um cadastro daqui. Se ainda não existe, ele pode ser criado. O número entre parênteses é a quantidade de linhas.",
+  "Lançamentos marcados": "Quantas linhas serão acrescentadas se você importar agora.",
+  "Despesas a importar": "Soma das despesas marcadas, incluindo o que é de outras pessoas.",
+  "Receitas a importar": "Soma das entradas marcadas. Desmarque transferências entre vocês: elas não são receita.",
+  "Linhas para conferir":
+    "Linhas que podem duplicar ou distorcer os números: já existem, parecem reembolso ou são empréstimo. Vêm desmarcadas; marque só as que quiser.",
+  "Linhas da planilha":
+    "Marque o que deve entrar. Compare por mês e use “Para conferir” para ver só os casos com aviso. Nada é gravado até clicar em “Importar”.",
+  "Importações feitas":
+    "Cada importação pode ser desfeita inteira. Os lançamentos dela são excluídos; cartões e pessoas criados continuam cadastrados.",
   // Dashboard, calendário e relatórios
   "Saldo em conta hoje":
     "Dinheiro que há hoje nas contas de vocês, somando todas. O que está guardado em contas de metas aparece separado. O número só bate com o banco se tudo estiver lançado aqui.",
@@ -515,6 +556,10 @@ const FIELD_HELP = {
     "Cole ou digite um emoji. No Windows, aperte a tecla Windows e o ponto (.) para abrir a lista. No celular, use o teclado de emojis.",
   "Sua chave Pix — opcional":
     "Aparece na mensagem para a pessoa saber para onde mandar o dinheiro. Fica guardada neste programa e no backup para a próxima vez.",
+  "Já está tudo pago até":
+    "Até este mês, tudo entra como histórico quitado e não muda o saldo. Do mês seguinte em diante, entra como lançamento normal.",
+  "Não importar linhas com estas palavras":
+    "Separe com ponto e vírgula. Útil para transferências entre vocês, que apareceriam como receita e despesa.",
   "Data efetiva": "Dia em que o dinheiro saiu da conta, mesmo que seja diferente do vencimento.",
   "Valor previsto (R$)": "Quanto a conta costuma custar. Ao registrar cada mês, você informa o valor real.",
   Recorrência: "De quanto em quanto tempo a conta se repete, a partir do mês de início.",

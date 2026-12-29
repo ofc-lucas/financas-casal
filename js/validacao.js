@@ -32,6 +32,7 @@ function fresh() {
     invoicePayments: [],
     debtors: [],
     receipts: [],
+    imports: [],
     goals: [],
     assets: [],
     projects: [],
@@ -94,10 +95,12 @@ function validateState(raw) {
     "projects",
     "debtors",
     "receipts",
+    "imports",
   ];
-  // Bases gravadas antes da divisão de compras não têm estas listas.
+  // Bases gravadas antes da divisão de compras e da importação de planilhas não têm estas listas.
   out.debtors ??= [];
   out.receipts ??= [];
+  out.imports ??= [];
   names.forEach((name) => {
     if (!Array.isArray(out[name])) throw Error("Coleção inválida: " + name);
     const ids = new Set();
@@ -111,10 +114,11 @@ function validateState(raw) {
   const integer = (v, label, negative = false) => {
     if (!Number.isSafeInteger(v) || (!negative && v < 0)) throw Error("Valor em centavos inválido: " + label);
   };
-  ["people", "accounts", "cards", "categories", "bills", "goals", "assets", "projects", "debtors"].forEach((name) =>
-    out[name].forEach((x) => {
-      if (typeof x.name !== "string" || !x.name.trim()) throw Error("Cadastro sem nome em " + name + ".");
-    }),
+  ["people", "accounts", "cards", "categories", "bills", "goals", "assets", "projects", "debtors", "imports"].forEach(
+    (name) =>
+      out[name].forEach((x) => {
+        if (typeof x.name !== "string" || !x.name.trim()) throw Error("Cadastro sem nome em " + name + ".");
+      }),
   );
   [...out.people, ...out.debtors].forEach((p) => {
     p.avatar = cleanAvatar(p.avatar);
@@ -137,7 +141,9 @@ function validateState(raw) {
       throw Error("Movimentação inválida.");
     if (!has("people", t.person)) throw Error("Pessoa da movimentação ausente.");
     // Conferidos em qualquer tipo de movimentação, porque a tela pode exibi-los.
-    if (["account", "from", "to", "cat", "card", "group", "billId", "goalId"].some((k) => t[k] && !safeId(t[k])))
+    if (
+      ["account", "from", "to", "cat", "card", "group", "billId", "goalId", "batch"].some((k) => t[k] && !safeId(t[k]))
+    )
       throw Error("Vínculo inválido em movimentação.");
     if (
       [t.due, t.purchaseDate].some((d) => d && !validDate(d)) ||
@@ -146,6 +152,8 @@ function validateState(raw) {
       throw Error("Data ou mês inválido em movimentação.");
     if ([t.installN, t.installTotal].some((n) => (t.group || n !== undefined) && (!Number.isInteger(n) || n < 1)))
       throw Error("Parcela inválida.");
+    if (t.past !== undefined && (t.past !== true || t.kind === "transfer" || t.payment || t.billId))
+      throw Error("Histórico importado inválido.");
     if (t.shares !== undefined) {
       if (t.kind !== "expense" || !Array.isArray(t.shares)) throw Error("Divisão de compra inválida.");
       const debtors = new Set();
@@ -195,7 +203,9 @@ function validateState(raw) {
       throw Error("Pagamento de fatura inválido.");
   });
   const owed = new Map();
-  out.transactions.forEach((t) => t.shares?.forEach((x) => owed.set(x.debtor, (owed.get(x.debtor) || 0) + x.amount)));
+  out.transactions.forEach(
+    (t) => !t.past && t.shares?.forEach((x) => owed.set(x.debtor, (owed.get(x.debtor) || 0) + x.amount)),
+  );
   out.receipts.forEach((r) => {
     integer(r.amount, "recebimento");
     if (r.amount <= 0 || !has("debtors", r.debtor) || !has("accounts", r.account) || !has("people", r.person))
@@ -246,10 +256,11 @@ function validateState(raw) {
     if (!Array.isArray(p.milestones) || p.milestones.some((m) => !m || typeof m.name !== "string"))
       throw Error("Etapas inválidas.");
   });
+  const billed = out.transactions.filter((t) => !t.past);
   for (const c of out.cards) {
-    const months = [...new Set(out.transactions.filter((t) => t.card === c.id).map((t) => t.invoiceMY))];
+    const months = [...new Set(billed.filter((t) => t.card === c.id).map((t) => t.invoiceMY))];
     for (const my of months) {
-      const total = sum(out.transactions.filter((t) => t.card === c.id && t.invoiceMY === my)),
+      const total = sum(billed.filter((t) => t.card === c.id && t.invoiceMY === my)),
         paid = sum(out.invoicePayments.filter((p) => p.card === c.id && p.my === my));
       if (paid > total) throw Error("Pagamento superior ao total de uma fatura.");
     }

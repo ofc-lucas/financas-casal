@@ -21,6 +21,7 @@ test("toda caixa e todo indicador têm explicação",()=>{
   app.run(`criar({mode:"credit",card:"c1"});
   applyChanges([put("goals",{id:"g",name:"Minha meta",target:1,deadline:"",account:"a2"}),put("projects",{id:"p",name:"Meu projeto",amount:1,count:1,start:"2026-01-01",end:"",milestones:[]}),put("debtors",{id:"d",name:"Ana"})]);criar({shared:"on",share_d:"50,00"});
   var faltam=[],original=helpFor;helpFor=(t,titulo)=>{const x=original(t,titulo);if(t===BOX_HELP&&!x)faltam.push(titulo);return x};
+  startImport("x",{format:"tabs",label:"",rows:[{kind:"expense",amount:1,my:"2026-01",day:1,description:"x",n:0,total:0,card:"V",who:"Ana",sheet:"",warn:""}],checks:[],skipped:[],cards:{}});
   Object.keys(pages).forEach(p=>go(p))`);
   assert.equal(app.run(`faltam.join()`),"");
 });

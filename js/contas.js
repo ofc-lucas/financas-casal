@@ -12,11 +12,12 @@ function viewCards() {
       .map((c) => {
         const i = invoice(c.id, my),
           available = availableCard(c.id),
-          others = sum(i.items, (t) => t.amount - ownPart(t));
+          others = sum(i.items, (t) => t.amount - ownPart(t)),
+          past = sum(S.transactions.filter((t) => t.past && t.card === c.id && transactionInvoice(t) === my));
         return cardBox(
           c.name,
           `<div class="row between"><span>Fatura ${monthBR(my)}</span>${badge(invoiceStatus(i))}</div>
-    <p class="big">${money(i.total)}</p><p>Pago: <strong class="good">${money(i.paid)}</strong><br>Saldo da fatura: <strong class="warn">${money(i.balance)}</strong>${others ? `<br>De outras pessoas: <strong>${money(others)}</strong>` : ""}</p>
+    <p class="big">${money(i.total)}</p><p>Pago: <strong class="good">${money(i.paid)}</strong><br>Saldo da fatura: <strong class="warn">${money(i.balance)}</strong>${others ? `<br>De outras pessoas: <strong>${money(others)}</strong>` : ""}${past ? `<br>Histórico importado, já quitado: <strong>${money(past)}</strong>` : ""}</p>
     <p class="small">Fecha dia ${c.closeDay} · Vence ${dateBR(i.due)}<br>Limite: ${money(c.limit)} · Disponível: <span class="${available < 0 ? "bad" : "good"}">${money(available)}</span></p>
     <div class="actions no-print"><button onclick="invoiceDetails('${c.id}','${my}')">Detalhar</button><button ${i.balance ? "" : "disabled"} onclick="payInvoice('${c.id}','${my}')">Pagar fatura</button><button onclick="editCard('${c.id}')">Editar</button></div>`,
           "Fatura do cartão",

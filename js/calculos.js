@@ -3,6 +3,9 @@
    Despesa representa compromisso; pagamento representa saída de caixa.
    Cartões são liquidados através de pagamentos de fatura. */
 
+/* Movimentação com past é histórico importado: já foi paga ou recebida antes de vocês usarem o programa.
+   Conta como gasto ou receita do mês, mas fica fora de saldo, faturas, pendências e cobranças. */
+
 /* Faturas: compra no dia do fechamento vai para a próxima fatura.
    Em meses curtos, o fechamento é o último dia do mês.
    Se vencimento for depois do fechamento, ocorre no mesmo mês; caso contrário, no seguinte.
@@ -22,7 +25,9 @@ const invoiceKey = (cid, my) => cid + "|" + my;
 
 function invoice(cid, my) {
   const c = card(cid),
-    items = S.transactions.filter((t) => t.kind === "expense" && t.card === cid && transactionInvoice(t) === my);
+    items = S.transactions.filter(
+      (t) => t.kind === "expense" && !t.past && t.card === cid && transactionInvoice(t) === my,
+    );
   const total = sum(items),
     payments = S.invoicePayments.filter((p) => p.card === cid && p.my === my),
     paid = sum(payments);
@@ -52,7 +57,7 @@ function invoiceTotals() {
     return map.get(key);
   };
   S.transactions.forEach((t) => {
-    if (t.kind === "expense" && t.card) at(t.card, transactionInvoice(t)).total += t.amount;
+    if (t.kind === "expense" && t.card && !t.past) at(t.card, transactionInvoice(t)).total += t.amount;
   });
   S.invoicePayments.forEach((p) => {
     at(p.card, p.my).paid += p.amount;
@@ -65,6 +70,7 @@ function invoiceTotals() {
 
 /* Em listas, passe totals=invoiceTotals() para não recalcular a fatura a cada linha. */
 function status(t, totals = null) {
+  if (t.past) return "paid";
   if (t.kind !== "expense") return t.date > today() ? "pending" : "paid";
   if (t.card) {
     const my = transactionInvoice(t);
@@ -127,7 +133,7 @@ function scaleShares(shares, from, to) {
    open é o que ainda falta; purchase é o mesmo em todas as parcelas de uma compra. */
 function receivables() {
   const rows = S.transactions
-    .filter((t) => t.shares)
+    .filter((t) => t.shares && !t.past)
     .flatMap((t) =>
       t.shares.map((x) => ({
         ...x,
@@ -200,7 +206,7 @@ function chargeItems(did, my) {
 function checkReceipts(before, after = []) {
   const owed = (rows, did) =>
     sum(
-      rows.flatMap((t) => t.shares || []).filter((x) => x.debtor === did),
+      rows.flatMap((t) => (!t.past && t.shares) || []).filter((x) => x.debtor === did),
       (x) => x.amount,
     );
   new Set(before.flatMap((t) => (t.shares || []).map((x) => x.debtor))).forEach((did) => {
@@ -215,6 +221,7 @@ function checkReceipts(before, after = []) {
 function cashEvents() {
   const events = [];
   S.transactions.forEach((t) => {
+    if (t.past) return;
     if (t.kind === "income")
       events.push({
         date: t.date,
@@ -374,7 +381,7 @@ function obligationsBetween(from, to) {
     registered = new Set();
   S.transactions.forEach((t) => {
     if (t.billId) registered.add(t.billId + "|" + t.billMY);
-    if (t.kind !== "expense") return;
+    if (t.kind !== "expense" || t.past) return;
     if (!t.card && !t.payment && inRange(monthOf(t.due || t.date)))
       rows.push({
         label: t.description || "Despesa",
@@ -514,9 +521,9 @@ function updatedExpense(t, f, base, old, members) {
 
 /* Impede que uma fatura fique com pagamento maior que o total depois da edição. */
 function checkInvoicePayments(before, after) {
-  const totalIn = (rows, cid, my) => sum(rows.filter((t) => t.card === cid && transactionInvoice(t) === my));
+  const totalIn = (rows, cid, my) => sum(rows.filter((t) => !t.past && t.card === cid && transactionInvoice(t) === my));
   before
-    .filter((t) => t.card)
+    .filter((t) => t.card && !t.past)
     .forEach((t) => {
       const my = transactionInvoice(t),
         inv = invoice(t.card, my);

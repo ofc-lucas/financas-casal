@@ -210,8 +210,8 @@ function transactionResults() {
   ${t.card ? `<br><small class="muted">Fatura ${monthBR(transactionInvoice(t))}</small>` : ""}
   ${t.payment ? `<br><small class="good">Pago: ${dateBR(t.payment.date)} · ${esc(an(t.payment.account))}</small>` : ""}</td>
   <td class="m-cat ${t.cat ? "" : "m-none"}">${t.cat ? esc(catn(t.cat)) : "—"}</td><td class="wrap m-desc">${esc(t.description || "—")}${sharesNote(t)}</td>
-  <td class="m-inst ${t.group ? "" : "m-none"}">${t.group ? `${t.installN}/${t.installTotal}` : "—"}</td><td class="m-value">${money(t.amount)}</td><td class="m-status">${badge(status(t, totals), t.kind)}</td>
-  <td class="m-actions"><div class="actions">${t.kind === "expense" && !t.card ? (t.payment ? `<button onclick="undoExpense('${t.id}')">Desfazer pagamento</button>` : `<button onclick="payExpense('${t.id}')">Pagar</button>`) : t.card ? `<button onclick="ui.card='${t.card}';ui.month='${transactionInvoice(t)}';go('cards')">Fatura</button>` : ""}
+  <td class="m-inst ${t.installTotal > 1 ? "" : "m-none"}">${t.installTotal > 1 ? `${t.installN}/${t.installTotal}` : "—"}</td><td class="m-value">${money(t.amount)}</td><td class="m-status">${badge(status(t, totals), t.kind)}${t.past ? `<br><small class="muted">Histórico</small>` : ""}</td>
+  <td class="m-actions"><div class="actions">${t.past ? "" : t.kind === "expense" && !t.card ? (t.payment ? `<button onclick="undoExpense('${t.id}')">Desfazer pagamento</button>` : `<button onclick="payExpense('${t.id}')">Pagar</button>`) : t.card ? `<button onclick="ui.card='${t.card}';ui.month='${transactionInvoice(t)}';go('cards')">Fatura</button>` : ""}
   <button onclick="editMovement('${t.id}')">Editar</button><button class="danger" onclick="deleteMovement('${t.id}')">Excluir</button></div></td>
   </tr>`,
       )
@@ -237,7 +237,7 @@ function movement(kind = "", editId = "", scope = "single", shared = false) {
     methods = S.methods.includes(method) ? S.methods : [method, ...S.methods];
   modal(
     old ? "Editar movimentação" : "Nova movimentação",
-    `
+    `${old?.past ? `<div class="note">Histórico importado: já está quitado. Aparece nos gastos e relatórios, mas não muda saldo, faturas nem cobranças.</div>` : ""}
   <div class="formgrid">
   ${selectField(
     "kind",
@@ -279,7 +279,7 @@ function movement(kind = "", editId = "", scope = "single", shared = false) {
     )}
     ${field("due", "Vencimento — despesas sem cartão", t.due || t.date, "date")}
     </div>
-    <div id="paidBox"><label><input name="paid" type="checkbox" onchange="movementFields()" ${!old || old.payment ? "checked" : ""}> ${old ? "Já paga" : "Já paga na data informada — em compra parcelada, só a primeira parcela"}</label></div>
+    <div id="paidBox" class="${old?.past ? "off" : ""}"><label><input name="paid" type="checkbox" onchange="movementFields()" ${!old || old.payment ? "checked" : ""}> ${old ? "Já paga" : "Já paga na data informada — em compra parcelada, só a primeira parcela"}</label></div>
     <div id="paymentFields" class="formgrid">
     ${selectField(
       "method",
@@ -478,10 +478,10 @@ function updateMovement(f, base, old, scope) {
 /* Mudanças que excluem as movimentações; recusa se sobrar pagamento de fatura ou recebimento sem compra. */
 function deleteTransactions(targets) {
   for (const c of S.cards) {
-    const months = [...new Set(targets.filter((t) => t.card === c.id).map(transactionInvoice))];
+    const months = [...new Set(targets.filter((t) => t.card === c.id && !t.past).map(transactionInvoice))];
     for (const my of months) {
       const inv = invoice(c.id, my),
-        removed = sum(targets.filter((t) => t.card === c.id && transactionInvoice(t) === my));
+        removed = sum(targets.filter((t) => !t.past && t.card === c.id && transactionInvoice(t) === my));
       if (inv.paid > inv.total - removed)
         throw Error("Desfaça os pagamentos da fatura antes de excluir estas compras.");
     }
@@ -590,7 +590,7 @@ const newPayment = (f) => ({
 
 function payExpense(tid) {
   const t = S.transactions.find((t) => t.id === tid);
-  if (!t || t.kind !== "expense" || t.card || t.payment) return;
+  if (!t || t.kind !== "expense" || t.card || t.payment || t.past) return;
   paymentForm(t.amount, (f) => {
     commit([put("transactions", { ...t, payment: newPayment(f) })], "Pagamento registrado.");
   });
@@ -611,7 +611,7 @@ function bulkPay() {
     toast("Selecione despesas.");
     return;
   }
-  if (targets.some((t) => t.kind !== "expense" || t.card || t.payment)) {
+  if (targets.some((t) => t.kind !== "expense" || t.card || t.payment || t.past)) {
     toast("Selecione apenas despesas pendentes sem cartão. Cartões são pagos por fatura.", true);
     return;
   }

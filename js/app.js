@@ -15,6 +15,7 @@ const pages = {
   projects: "🚀 Projetos",
   chat: "🤖 Assistente IA",
   report: "📄 Relatórios",
+  imports: "📥 Importar planilhas",
   settings: "⚙️ Configurações",
   learn: "🎓 Aprender a usar",
 };
@@ -118,6 +119,7 @@ function drawPage() {
     projects: viewProjects,
     chat: viewChat,
     report: viewReport,
+    imports: viewImports,
     settings: viewSettings,
     learn: viewLearn,
   };

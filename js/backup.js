@@ -38,6 +38,7 @@ async function importFile(input) {
 function resetScreen() {
   ui.selected.clear();
   ui.chat = [];
+  importing = null;
   sessionKeys = { gemini: "", openai: "" };
   render();
 }

@@ -26,6 +26,10 @@ App de controle financeiro para casal. Site estático: HTML, CSS e JavaScript pu
 | `js/resumos.js` | Dashboard, calendário, relatório e CSV |
 | `js/configuracoes.js` | Configurações e cadastros |
 | `js/backup.js` | Exportar, importar, recuperar e apagar a base |
+| `js/planilha.js` | Leitura de arquivos .xlsx, sem biblioteca externa |
+| `js/formatos-importacao.js` | Reconhece o modelo e as planilhas aceitas e lê as linhas |
+| `js/importar.js` | Tela de importação: conferir, acrescentar e desfazer |
+| `modelo-importacao.xlsx` | Modelo de preenchimento, com orientações e exemplos fictícios |
 | `js/assistente.js` | Assistente de IA |
 | `js/app.js` | Menu, mês exibido e início do app |
 
@@ -39,6 +43,10 @@ save([del("bills", conta.id)]);              // exclui
 ```
 
 Ao trocar o localStorage por outro serviço, a mudança começa em `armazenamento.js` e na função `applyChanges`, em `dados.js`.
+
+## Histórico importado
+
+Lançamentos com `past: true` já foram pagos ou recebidos antes do uso do app. Contam como gasto ou receita do mês, mas ficam fora de saldo, faturas, pendências e cobranças. `batch` identifica a importação, para poder desfazê-la.
 
 ## Ajuda
 
