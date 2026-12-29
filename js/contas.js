@@ -18,6 +18,7 @@ function viewCards() {
     <p class="big">${money(i.total)}</p><p>Pago: <strong class="good">${money(i.paid)}</strong><br>Saldo da fatura: <strong class="warn">${money(i.balance)}</strong></p>
     <p class="small">Fecha dia ${c.closeDay} · Vence ${dateBR(i.due)}<br>Limite: ${money(c.limit)} · Disponível: <span class="${available < 0 ? "bad" : "good"}">${money(available)}</span></p>
     <div class="actions no-print"><button onclick="invoiceDetails('${c.id}','${my}')">Detalhar</button><button ${i.balance ? "" : "disabled"} onclick="payInvoice('${c.id}','${my}')">Pagar fatura</button><button onclick="editCard('${c.id}')">Editar</button></div>`,
+          "Fatura do cartão",
         );
       })
       .join("") || empty("Cadastre seu cartão em Configurações ou no botão acima.")
@@ -29,6 +30,7 @@ function viewCards() {
       return cardBox(
         "Compras — " + c.name,
         `<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Parcela</th><th>Valor</th><th><span class="sr-only">Ações</span></th></tr></thead><tbody>${i.items.map((t) => `<tr><td>${dateBR(t.date)}</td><td class="wrap">${esc(t.description)}</td><td>${t.group ? `${t.installN}/${t.installTotal}` : "—"}</td><td>${money(t.amount)}</td><td><button onclick="editMovement('${t.id}')">Editar</button></td></tr>`).join("") || `<tr><td colspan="5">Sem compras.</td></tr>`}</tbody></table></div>`,
+        "Compras do cartão",
       );
     })
     .join("")}`;

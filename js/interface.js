@@ -34,17 +34,22 @@ function options(arr, value, label = (x) => x.name, empty = "") {
   );
 }
 
+/* Título de um campo, com "?" quando há explicação. */
+function fieldLabel(name, label) {
+  return `<div class="titled"><label for="${esc(name)}">${esc(label)}</label>${helpButton(label, helpFor(FIELD_HELP, label))}</div>`;
+}
+
 function field(name, label, value = "", type = "text", extra = "") {
-  return `<div class="field"><label for="${esc(name)}">${esc(label)}</label><input id="${esc(name)}" name="${esc(name)}" type="${type}" value="${esc(value)}" ${extra}></div>`;
+  return `<div class="field">${fieldLabel(name, label)}<input id="${esc(name)}" name="${esc(name)}" type="${type}" value="${esc(value)}" ${extra}></div>`;
 }
 
 function selectField(name, label, html, extra = "") {
-  return `<div class="field"><label for="${esc(name)}">${esc(label)}</label><select id="${esc(name)}" name="${esc(name)}" ${extra}>${html}</select></div>`;
+  return `<div class="field">${fieldLabel(name, label)}<select id="${esc(name)}" name="${esc(name)}" ${extra}>${html}</select></div>`;
 }
 
 function modal(title, html, handler, button = "Salvar") {
   const d = $("#modal");
-  d.innerHTML = `<form id="modalForm"><div class="head"><h2 id="modalTitle">${esc(title)}</h2><button type="button" onclick="closeModal()" aria-label="Fechar">✕</button></div><div class="body">${html}</div><div class="foot"><p id="modalError" class="bad" role="alert"></p><button type="button" onclick="closeModal()">Cancelar</button><button class="primary">${esc(button)}</button></div></form>`;
+  d.innerHTML = `<form id="modalForm"><div class="head"><h2 id="modalTitle">${esc(title)}</h2>${helpButton(title, helpFor(FORM_HELP, title))}<button type="button" onclick="closeModal()" aria-label="Fechar">✕</button></div><div class="body">${html}</div><div class="foot"><p id="modalError" class="bad" role="alert"></p><button type="button" onclick="closeModal()">Cancelar</button><button class="primary">${esc(button)}</button></div></form>`;
   $("#modalForm").addEventListener("submit", (e) => {
     e.preventDefault();
     $("#modalError").textContent = "";
@@ -124,11 +129,12 @@ function keepFocus(draw) {
 const isMobile = () => !!window.matchMedia?.("(max-width:760px)").matches;
 
 function kpi(label, value, cls = "") {
-  return `<div class="card kpi"><strong class="${cls}">${esc(value)}</strong><span>${esc(label)}</span></div>`;
+  return `<div class="card kpi"><strong class="${cls}">${esc(value)}</strong><div class="titled"><span>${esc(label)}</span>${helpButton(label, helpFor(BOX_HELP, label))}</div></div>`;
 }
 
-function cardBox(title, body) {
-  return `<section class="card"><h2>${esc(title)}</h2>${body}</section>`;
+/* topic: nome da explicação em BOX_HELP, quando o título varia. */
+function cardBox(title, body, topic = title) {
+  return `<section class="card"><div class="titled"><h2>${esc(title)}</h2>${helpButton(title, helpFor(BOX_HELP, topic))}</div>${body}</section>`;
 }
 
 function empty(text) {

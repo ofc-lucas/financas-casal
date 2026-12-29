@@ -6,11 +6,11 @@ const html=fs.readFileSync(path.join(pasta,"index.html"),"utf8");
 const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>fs.readFileSync(path.join(pasta,m[1]),"utf8"));
 
 function abrirApp(respostaConfirm=true){
-  const el=()=>({classList:{toggle(){},add(){},remove(){}},style:{},addEventListener(){},append(){},remove(){},close(){},showModal(){},open:false,hidden:false});
+  const el=()=>({classList:{toggle(){},add(){},remove(){},contains:()=>false},style:{},addEventListener(){},setAttribute(){},focus(){},append(){},remove(){},close(){},showModal(){},open:false,hidden:false});
   const els={},guardado=new Map();
   const ctx=vm.createContext({console,crypto:globalThis.crypto,URL,setTimeout(){},clearTimeout(){},confirm:()=>respostaConfirm,
     localStorage:{getItem:k=>guardado.get(k)??null,setItem:(k,v)=>guardado.set(k,v)},
-    window:{addEventListener(){}},
+    window:{addEventListener(){},scrollTo(){}},
     document:{documentElement:{outerHTML:""},body:el(),createElement:el,addEventListener(){},querySelector:s=>els[s]??=el(),querySelectorAll:()=>[]}});
   const run=code=>vm.runInContext(code,ctx);
   // Data fixa: 28/12/2026, para o resultado não depender do dia em que o teste roda.

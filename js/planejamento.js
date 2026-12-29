@@ -62,6 +62,7 @@ function viewGoals() {
               )
               .join("") || empty("Sem transferências.")
           }`,
+          "Meta",
         );
       })
       .join("") || empty("Cadastre sua primeira meta.")
@@ -201,7 +202,7 @@ function editAsset(aid = "") {
 }
 
 function viewProjects() {
-  return `<button class="primary no-print" onclick="editProject()">＋ Projeto</button><div class="grid g3" style="margin-top:14px">${S.projects.map((p) => cardBox(p.name, `<p>${esc(p.note || "")}</p><strong>${money(p.amount)}</strong><p class="small">${{ planning: "Planejamento", active: "Ativo", completed: "Concluído", cancelled: "Cancelado" }[p.status] || "—"} · ${p.count || 1} parcela(s)<br>${dateBR(p.start)} → ${dateBR(p.end)}<br>${p.enabled ? "📈 Incluído na projeção" : "Fora da projeção"}</p><div class="progress"><div style="width:${p.milestones?.length ? (p.milestones.filter((m) => m.done).length / p.milestones.length) * 100 : 0}%"></div></div>${(p.milestones || []).map((m, j) => `<label class="small"><input type="checkbox" ${m.done ? "checked" : ""} onchange="toggleMilestone('${p.id}',${j},this.checked)"> ${esc(m.name)}</label>`).join("")}<div class="actions no-print"><button onclick="editProject('${p.id}')">Editar</button><button class="danger" onclick="deleteRecord('projects','${p.id}')">Excluir</button></div>`)).join("") || empty("Nenhum projeto.")}</div>`;
+  return `<button class="primary no-print" onclick="editProject()">＋ Projeto</button><div class="grid g3" style="margin-top:14px">${S.projects.map((p) => cardBox(p.name, `<p>${esc(p.note || "")}</p><strong>${money(p.amount)}</strong><p class="small">${{ planning: "Planejamento", active: "Ativo", completed: "Concluído", cancelled: "Cancelado" }[p.status] || "—"} · ${p.count || 1} parcela(s)<br>${dateBR(p.start)} → ${dateBR(p.end)}<br>${p.enabled ? "📈 Incluído na projeção" : "Fora da projeção"}</p><div class="progress"><div style="width:${p.milestones?.length ? (p.milestones.filter((m) => m.done).length / p.milestones.length) * 100 : 0}%"></div></div>${(p.milestones || []).map((m, j) => `<label class="small"><input type="checkbox" ${m.done ? "checked" : ""} onchange="toggleMilestone('${p.id}',${j},this.checked)"> ${esc(m.name)}</label>`).join("")}<div class="actions no-print"><button onclick="editProject('${p.id}')">Editar</button><button class="danger" onclick="deleteRecord('projects','${p.id}')">Excluir</button></div>`, "Projeto")).join("") || empty("Nenhum projeto.")}</div>`;
 }
 
 function editProject(pid = "") {

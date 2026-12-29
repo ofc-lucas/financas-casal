@@ -79,6 +79,7 @@ function viewCalendar() {
     cardBox(
       labelMY(ui.month),
       `<div class="calendar">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((s) => `<b class="small">${s}</b>`).join("")}${cells}</div>`,
+      "Calendário do mês",
     ) + cardBox("Agenda de vencimentos", obligationTable(obs))
   );
 }

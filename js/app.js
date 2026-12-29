@@ -15,6 +15,7 @@ const pages = {
   chat: "🤖 Assistente IA",
   report: "📄 Relatórios",
   settings: "⚙️ Configurações",
+  learn: "🎓 Aprender a usar",
 };
 
 const ui = {
@@ -29,10 +30,13 @@ const ui = {
   card: "",
   chat: [],
   busy: false,
+  help: false,
+  lesson: null,
 };
 
 function go(page) {
   ui.page = page;
+  ui.help = false;
   ui.selected.clear();
   ui.pageNo = 1;
   toggleMenu(false);
@@ -83,6 +87,7 @@ function drawPage() {
   showSaveNotice();
   pruneSelection();
   document.body.classList.toggle("dark", !!S.settings.dark);
+  document.body.classList.toggle("hide-hints", training().hideHints);
   document.body.classList.toggle("blocked", !!blocked);
   if (blocked) {
     $("#content").innerHTML = viewRecovery();
@@ -111,8 +116,11 @@ function drawPage() {
     chat: viewChat,
     report: viewReport,
     settings: viewSettings,
+    learn: viewLearn,
   };
-  $("#content").innerHTML = views[ui.page]();
+  $("#helpBtn").hidden = ui.page === "learn";
+  $("#helpBtn").setAttribute("aria-expanded", String(ui.help));
+  $("#content").innerHTML = screenHelp() + welcome() + views[ui.page]();
   labelCells();
   if (ui.page === "movements") bindMovementFilters();
 }

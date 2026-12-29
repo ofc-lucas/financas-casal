@@ -4,7 +4,8 @@
 
 const KEY = "financas_pro5_state",
   KEY_PREVIOUS = KEY + "_previous",
-  KEY_DAMAGED = KEY + "_damaged";
+  KEY_DAMAGED = KEY + "_damaged",
+  KEY_TRAINING = KEY + "_training";
 
 const storage = {
   /* Texto da base atual, ou null se ainda não existe. */
@@ -21,6 +22,9 @@ const storage = {
     const raw = localStorage.getItem("fc3_" + name);
     return raw ? JSON.parse(raw) : fallback;
   },
+  /* Progresso da trilha de aprendizagem. */
+  readTraining: () => localStorage.getItem(KEY_TRAINING),
+  writeTraining: (raw) => localStorage.setItem(KEY_TRAINING, raw),
   /* Avisa quando outra aba grava a base. */
   watch(callback) {
     window.addEventListener("storage", (e) => {

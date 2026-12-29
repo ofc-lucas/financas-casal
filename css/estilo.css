@@ -356,6 +356,85 @@ td.wrap {
   text-align: center;
   color: var(--muted);
 }
+/* Ajuda: botões "?" e trilha */
+.titled {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.titled > label,
+.card .titled > h2 {
+  margin: 0;
+}
+.card > .titled:first-child {
+  margin-bottom: 10px;
+}
+.kpi > .titled {
+  margin: 4px 0 0;
+}
+dialog .head {
+  align-items: center;
+}
+.help {
+  margin-bottom: 4px;
+}
+.help {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border-color: var(--control);
+  color: var(--focus);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+.help[aria-expanded="true"] {
+  background: var(--primary);
+  color: white;
+}
+.hide-hints .help:not(#helpBtn) {
+  display: none;
+}
+dialog .head > .help {
+  margin-right: auto;
+}
+.helptext {
+  margin: 0 0 10px;
+  padding: 10px;
+  border-left: 3px solid var(--primary);
+  background: var(--bg);
+  border-radius: 0 8px 8px 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.lesson {
+  line-height: 1.6;
+}
+.lesson > *:not(summary) {
+  max-width: 75ch;
+}
+.lesson li {
+  margin-bottom: 6px;
+}
+.lesson ol,
+.lesson ul {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.lesson > summary {
+  font-size: 15px;
+  padding: 4px 0;
+}
+.answer {
+  margin-bottom: 14px;
+}
 dialog {
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -587,8 +666,28 @@ body.blocked main {
   }
   header h1 {
     order: 1;
-    flex: 1 1 100%;
+    flex: 1 1 60%;
     font-size: 14px;
+  }
+  header #helpBtn {
+    order: 1;
+    padding: 0;
+    margin: -5px 0;
+  }
+  .help {
+    width: 32px;
+    height: 32px;
+    min-height: 0;
+    position: relative;
+  }
+  /* Área de toque maior que o círculo. */
+  .help::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+  summary {
+    padding: 10px 0;
   }
   button,
   input,

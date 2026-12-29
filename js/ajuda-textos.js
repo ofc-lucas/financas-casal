@@ -1,0 +1,481 @@
+"use strict";
+/* Textos da ajuda. Para mudar uma explicação, edite só este arquivo.
+   LESSONS: etapas da trilha, na ordem recomendada; "page" liga a etapa à tela do menu.
+   BOX_HELP, FORM_HELP e FIELD_HELP: textos dos botões "?" de caixas, janelas e campos, pelo título de cada um. */
+
+const LESSONS = [
+  {
+    id: "start",
+    title: "🌱 Ideias básicas",
+    goal: "Entender as quatro ideias que explicam todos os números do programa.",
+    steps: [
+      "Gasto e pagamento são coisas diferentes. O gasto conta no mês da compra; o dinheiro só sai da conta quando você registra o pagamento.",
+      "Conta financeira é onde existe dinheiro: banco, carteira ou poupança. Só ela tem saldo.",
+      "Cartão de crédito não tem dinheiro, tem limite. Comprar no cartão não muda o saldo; pagar a fatura muda.",
+      "Transferência entre contas de vocês não é gasto nem receita: o dinheiro só mudou de lugar.",
+    ],
+    tips: [
+      "O mês escolhido no topo da página vale para quase todas as telas. Se um número parecer errado, confira primeiro o mês.",
+      "O botão “?” ao lado do nome da tela explica aquela tela. Os “?” menores explicam uma caixa ou um campo.",
+      "Tudo fica salvo só neste navegador. Outro aparelho não vê os mesmos dados.",
+    ],
+    practice: "Use as setas ‹ e › no topo para ir ao mês anterior e voltar.",
+    quiz: [
+      "Você comprou R$ 200,00 no cartão hoje. O saldo da sua conta muda hoje?",
+      "Não. O gasto aparece no mês, mas o saldo só diminui quando você pagar a fatura.",
+    ],
+  },
+  {
+    id: "settings",
+    page: "settings",
+    title: "⚙️ Configurações",
+    goal: "Deixar o programa pronto: pessoas, contas, cartões e categorias. Faça isto antes de lançar qualquer coisa.",
+    steps: [
+      "Em “Pessoas”, clique em “Editar” e troque “Pessoa 1” e “Pessoa 2” pelos nomes de vocês.",
+      "Em “Contas financeiras”, cadastre cada banco ou carteira com o saldo inicial: quanto havia antes do primeiro lançamento que você vai registrar.",
+      "Em “Cartões”, cadastre cada cartão com o dia de fechamento, o dia de vencimento e o limite. Esses dias estão no aplicativo do banco.",
+      "Em “Categorias e orçamento”, ajuste as categorias e quanto pretendem gastar por mês em cada uma.",
+    ],
+    tips: [
+      "Meio de pagamento (Pix, débito, dinheiro) é só uma etiqueta; não tem saldo.",
+      "O programa não deixa excluir contas, cartões e categorias que já têm lançamentos. Assim, o histórico não se perde.",
+    ],
+    practice: "Cadastre uma conta com o saldo inicial e um cartão com os dias de fechamento e vencimento.",
+    quiz: [
+      "O saldo da conta era R$ 1.000,00 antes do salário de R$ 3.000,00, que você vai lançar como receita. Qual é o saldo inicial?",
+      "R$ 1.000,00. Se você colocar R$ 4.000,00 e também lançar o salário, ele será contado duas vezes.",
+    ],
+  },
+  {
+    id: "movements",
+    page: "movements",
+    title: "📋 Movimentações",
+    goal: "Registrar tudo o que entra, sai ou muda de conta. É a tela mais usada no dia a dia.",
+    steps: [
+      "Clique em “＋ Movimentação”, no topo da página (no celular aparece só “＋”).",
+      "Escolha o tipo: despesa (gasto), receita (dinheiro que entrou) ou transferência (entre contas de vocês).",
+      "Preencha valor, data, pessoa e categoria. Em “Pagamento”, escolha conta financeira ou cartão de crédito.",
+      "Se a despesa ainda não foi paga, desmarque “Já paga”. Ela ficará como “A vencer” até você clicar em “Pagar”.",
+      "Em compra parcelada, informe o valor total e o número de parcelas. O programa divide e lança uma por mês.",
+      "Para achar algo, use a busca e os filtros. Clique em “Data”, “Pessoa”, “Descrição” ou “Valor” na tabela para ordenar.",
+    ],
+    tips: [
+      "Ao editar uma compra parcelada, você escolhe se a mudança vale para uma parcela, para as próximas ou para todas.",
+      "Marque as caixinhas para pagar ou excluir vários itens de uma vez.",
+      "Se um lançamento sumiu, veja se há filtros em uso ou se ele está em outro mês.",
+      "“CSV” gera uma planilha que abre no Excel.",
+    ],
+    practice: "Registre a sua última compra e encontre-a pela busca.",
+    quiz: [
+      "Você passou R$ 500,00 do banco para a poupança. Que tipo de movimentação é?",
+      "Transferência. O total de dinheiro de vocês não mudou, então não é despesa.",
+    ],
+  },
+  {
+    id: "dashboard",
+    page: "dashboard",
+    title: "📊 Dashboard",
+    goal: "Ver em poucos segundos como está o mês.",
+    steps: [
+      "Confira o mês no topo da página.",
+      "Olhe primeiro o aviso de contas vencidas, se aparecer, e resolva pelo botão “Pagar” ao lado de cada uma.",
+      "Nos quatro números do alto, compare quanto vocês gastaram, receberam e efetivamente pagaram, e quanto ainda falta pagar.",
+      "Em “Contas financeiras”, veja quanto terá cada conta no fim do mês escolhido.",
+      "Nos gráficos, compare os últimos seis meses e veja que categorias passaram do orçamento.",
+    ],
+    tips: [
+      "O número de “Gastos” pode ser diferente do de “Saídas”: um conta as compras do mês e o outro, o dinheiro que saiu da conta.",
+      "Uma conta que você já pagou aparece como vencida? Falta registrar o pagamento no programa.",
+    ],
+    practice: "Descubra quanto ainda falta pagar neste mês.",
+    quiz: [
+      "“Gastos por competência” mostra R$ 800,00 e “Saídas efetivas” mostra R$ 300,00. Pode estar certo?",
+      "Sim. Por exemplo, R$ 500,00 foram comprados no cartão e a fatura ainda não foi paga.",
+    ],
+  },
+  {
+    id: "cards",
+    page: "cards",
+    title: "💳 Cartões e faturas",
+    goal: "Acompanhar as compras no cartão e pagar as faturas.",
+    steps: [
+      "Lance cada compra em “＋ Movimentação”, escolhendo “Cartão de crédito”. Ela entra sozinha na fatura certa.",
+      "Nesta tela, escolha o mês em que a fatura vence para ver o total, o que já foi pago e o que falta.",
+      "Quando pagar o banco, clique em “Pagar fatura” e informe a conta usada. Só então o saldo da conta diminui.",
+      "Se pagar só uma parte, troque o valor. O restante continua pendente.",
+      "Em “Detalhar”, veja os pagamentos já feitos e desfaça algum, se tiver errado.",
+    ],
+    tips: [
+      "Compra feita no dia do fechamento entra na próxima fatura.",
+      "O limite disponível já desconta todas as parcelas futuras.",
+      "Não lance o pagamento da fatura como uma nova despesa: as compras seriam contadas duas vezes.",
+      "O programa não calcula juros nem multa. Se houver, lance como uma despesa separada.",
+    ],
+    practice: "Abra a fatura deste mês e confira se o total bate com o aplicativo do banco.",
+    quiz: [
+      "O cartão fecha dia 15 e vence dia 25. Uma compra feita no dia 15 de março vence quando?",
+      "Em 25 de abril. A compra do dia do fechamento vai para a fatura seguinte.",
+    ],
+  },
+  {
+    id: "bills",
+    page: "bills",
+    title: "📅 Contas recorrentes",
+    goal: "Cadastrar uma só vez o que se repete, como aluguel, internet e mensalidades.",
+    steps: [
+      "Clique em “＋ Conta recorrente” e informe nome, valor previsto, dia de vencimento e com que frequência ela se repete.",
+      "Todo mês em que ela vence, a conta aparece em “Contas do período”.",
+      "Quando pagar, clique em “Registrar” e informe o valor real, que pode ser diferente do previsto.",
+      "Se a cobrança for no cartão, escolha “Cobrar no cartão”. Ela entrará na fatura.",
+      "Quando a conta acabar, edite o cadastro e preencha o término.",
+    ],
+    tips: [
+      "Cadastrar a conta não é pagar. Sem “Registrar”, ela fica como vencida depois do dia.",
+      "“Pausar” esconde todos os meses ainda não registrados, inclusive os vencidos. Para encerrar uma conta de vez, prefira o término.",
+      "Excluir o cadastro não apaga os pagamentos já registrados.",
+    ],
+    practice: "Cadastre a conta de internet ou de celular.",
+    quiz: [
+      "A luz estava prevista em R$ 150,00, mas veio R$ 172,00. O que fazer?",
+      "Clicar em “Registrar” e informar R$ 172,00. O valor previsto continua R$ 150,00 para os próximos meses.",
+    ],
+  },
+  {
+    id: "calendar",
+    page: "calendar",
+    title: "📆 Calendário",
+    goal: "Ver em que dias as contas vencem e quando o dinheiro entra ou sai.",
+    steps: [
+      "Escolha o mês no topo da página.",
+      "Os botões dentro de um dia são contas a pagar. Os vermelhos estão vencidos. Clique para registrar o pagamento.",
+      "Os valores coloridos são dinheiro que entrou (verde) ou saiu (vermelho) naquele dia.",
+      "Abaixo do calendário, a agenda mostra as mesmas pendências em lista.",
+    ],
+    tips: ["Depois de paga, a conta sai da lista de pendências e o valor aparece no dia do pagamento."],
+    practice: "Descubra qual é a próxima conta a vencer.",
+    quiz: [
+      "O dia 10 mostra um botão vermelho “Internet”. O que significa?",
+      "A internet venceu e o pagamento ainda não foi registrado.",
+    ],
+  },
+  {
+    id: "budget",
+    page: "budget",
+    title: "🎯 Orçamento",
+    goal: "Comparar o que vocês planejaram gastar com o que gastaram, por categoria.",
+    steps: [
+      "Clique em “Editar” em uma categoria e defina quanto pretendem gastar por mês.",
+      "Acompanhe as barras durante o mês: verde até 80%, amarela perto do limite e vermelha quando passou.",
+      "Se uma categoria passar todo mês, combinem um valor mais realista ou onde economizar.",
+    ],
+    tips: [
+      "O valor do orçamento vale para todos os meses. Ao mudá-lo, os meses anteriores também passam a ser comparados com o novo valor.",
+      "Compras no cartão entram no mês da compra, mesmo com a fatura em aberto. Compras parceladas entram uma parcela por mês.",
+    ],
+    practice: "Defina o orçamento de Supermercado e veja quanto resta neste mês.",
+    quiz: [
+      "O orçamento de Lazer é R$ 600,00 e a barra marca 50%. Quanto ainda pode ser gasto?",
+      "R$ 300,00 até o fim do mês.",
+    ],
+  },
+  {
+    id: "goals",
+    page: "goals",
+    title: "🏆 Metas",
+    goal: "Guardar dinheiro para um objetivo, como uma viagem ou uma reserva de emergência.",
+    steps: [
+      "Clique em “＋ Meta” e informe nome, valor-alvo e, se quiser, o prazo.",
+      "Deixe a conta de reserva como está para o programa criar uma só para essa meta.",
+      "Quando guardar dinheiro, clique em “Aportar”. Se precisar usar, clique em “Retirar”.",
+      "Acompanhe a barra e o histórico da meta.",
+    ],
+    tips: [
+      "Aporte é transferência, não gasto. O dinheiro continua sendo de vocês.",
+      "O programa não movimenta o banco: faça a transferência de verdade também.",
+      "Excluir a meta não apaga a conta de reserva nem o histórico.",
+    ],
+    practice: "Crie uma meta pequena e registre um aporte quando guardar o dinheiro.",
+    quiz: [
+      "Você aportou R$ 200,00 na meta da viagem. Isso aumenta os gastos do mês?",
+      "Não. O dinheiro só passou para a conta de reserva.",
+    ],
+  },
+  {
+    id: "report",
+    page: "report",
+    title: "📄 Relatórios",
+    goal: "Fechar o mês: conferir, imprimir ou salvar em PDF.",
+    steps: [
+      "Escolha o mês no topo da página.",
+      "Confira os gastos por categoria e a lista do que entrou e saiu das contas.",
+      "Clique em “Imprimir / PDF” e, na janela que abrir, escolha a impressora ou “Salvar como PDF”.",
+      "Use “CSV” para abrir todos os lançamentos em uma planilha.",
+    ],
+    tips: [
+      "Uma boa rotina é olhar o relatório juntos no começo do mês seguinte.",
+      "O PDF e o CSV são para ler. Para guardar uma cópia que possa ser recuperada, use “Exportar JSON”, em Configurações.",
+    ],
+    practice: "Abra o relatório do mês passado e veja qual categoria teve o maior gasto.",
+    quiz: ["Fluxo líquido negativo significa o quê?", "Que saiu mais dinheiro das contas do que entrou naquele mês."],
+  },
+  {
+    id: "projection",
+    page: "projection",
+    title: "📈 Projeção anual",
+    goal: "Ter uma ideia de como o ano deve terminar.",
+    steps: [
+      "Escolha qualquer mês do ano que quer ver.",
+      "Os meses passados mostram o que foi registrado. Do mês atual em diante, são estimativas.",
+      "Veja os meses com saldo negativo e planejem antes que eles cheguem.",
+    ],
+    tips: [
+      "A estimativa usa a média dos três meses anteriores ao atual. Com pouco histórico, ela fica imprecisa.",
+      "Ela soma parcelas, contas recorrentes e os projetos marcados para entrar na projeção.",
+    ],
+    practice: "Encontre o mês com o menor saldo projetado.",
+    quiz: [
+      "Você começou a usar o programa este mês. Dá para confiar na projeção?",
+      "Ainda não. Sem os três meses anteriores registrados, a média fica baixa demais.",
+    ],
+  },
+  {
+    id: "assets",
+    page: "assets",
+    title: "🏦 Patrimônio",
+    goal: "Listar o que vocês têm e o que devem, fora do dia a dia.",
+    steps: [
+      "Clique em “＋ Item”.",
+      "Escolha “Ativo” para o que vocês têm (carro, imóvel, investimento) ou “Passivo” para o que devem (financiamento, empréstimo).",
+      "Informe o valor de hoje e a data em que consultou esse valor.",
+      "De tempos em tempos, edite cada item para atualizar o valor.",
+    ],
+    tips: [
+      "Esta lista é separada dos saldos das contas. Mudar algo aqui não altera nenhum saldo.",
+      "O programa não atualiza os valores sozinho.",
+    ],
+    practice: "Cadastre um bem e, se houver, uma dívida.",
+    quiz: [
+      "Carro de R$ 40.000,00 com R$ 15.000,00 de financiamento a pagar. Qual é o patrimônio líquido?",
+      "R$ 25.000,00: o que vocês têm menos o que devem.",
+    ],
+  },
+  {
+    id: "projects",
+    page: "projects",
+    title: "🚀 Projetos",
+    goal: "Planejar algo grande, como uma reforma, com custo e etapas.",
+    steps: [
+      "Clique em “＋ Projeto” e informe nome, valor total, número de parcelas e início.",
+      "Escreva as etapas, uma por linha. Depois, marque cada uma quando terminar.",
+      "Marque “Incluir como estimativa” se quiser ver o custo na projeção anual.",
+      "Quando gastar de verdade, lance a despesa em Movimentações.",
+    ],
+    tips: [
+      "Projeto é só um plano: não gera despesa nem muda o saldo.",
+      "Ao lançar os gastos reais, desmarque a estimativa para não contar o valor duas vezes na projeção.",
+    ],
+    practice: "Crie um projeto com três etapas.",
+    quiz: [
+      "Você cadastrou uma reforma de R$ 5.000,00. O saldo da conta diminuiu?",
+      "Não. O saldo só muda quando as despesas são lançadas e pagas.",
+    ],
+  },
+  {
+    id: "chat",
+    page: "chat",
+    title: "🤖 Assistente IA",
+    goal: "Fazer perguntas sobre as finanças de vocês. É opcional: o resto do programa funciona sem ele.",
+    steps: [
+      "Você precisa de uma chave de acesso da OpenAI ou do Google Gemini, que pode ser cobrada por eles.",
+      "Em Configurações, na caixa “Assistente IA”, escolha o provedor, informe o modelo e a chave.",
+      "Volte a esta tela, escreva a pergunta e autorize o envio.",
+    ],
+    tips: [
+      "Ao autorizar, resumos dos seus gastos, receitas, contas a pagar e metas são enviados a essa empresa. Se não quiser isso, não use esta tela.",
+      "A chave some quando a página é fechada ou recarregada. Será preciso digitá-la de novo.",
+      "A resposta pode estar errada. Confira os números nas outras telas.",
+    ],
+    practice: "Decidam juntos se querem usar o assistente. Se não quiserem, conclua esta etapa.",
+    quiz: ["Seus dados saem do computador ao usar o assistente?", "Sim, depois que você autoriza cada envio."],
+  },
+  {
+    id: "backup",
+    page: "settings",
+    title: "💾 Backup",
+    goal: "Não perder nada se o navegador for limpo ou o computador der problema.",
+    steps: [
+      "Em Configurações, vá até “Backup e recuperação” e clique em “Exportar JSON”.",
+      "Guarde uma cópia do arquivo fora deste computador, em um pendrive ou na sua nuvem pessoal.",
+      "Para recuperar, clique em “Importar JSON” e escolha o arquivo.",
+      "Se importou o arquivo errado, use “Recuperar pré-importação” logo em seguida.",
+    ],
+    tips: [
+      "Importar substitui tudo o que está no programa. Não serve para juntar dois aparelhos.",
+      "O arquivo não tem senha. Não o envie para outras pessoas nem o publique.",
+      "Limpar os dados do navegador apaga tudo. Façam um backup por semana.",
+    ],
+    practice: "Exporte um JSON agora e guarde uma cópia em outro lugar.",
+    quiz: [
+      "Você importou no computador o arquivo do celular. O que acontece com os lançamentos que só estavam no computador?",
+      "São substituídos. Só dá para voltar por “Recuperar pré-importação” ou por outro backup.",
+    ],
+  },
+];
+
+const BOX_HELP = {
+  // Dashboard, calendário e relatórios
+  "Vencidas de meses anteriores":
+    "Contas e faturas de meses passados sem pagamento registrado. Se você já pagou, clique em “Pagar” e informe a data em que pagou.",
+  "Gastos por competência":
+    "Soma das despesas com data neste mês, pagas ou não. Compras no cartão contam no mês da compra; as parceladas, uma parcela por mês.",
+  "Receitas do mês": "Soma das receitas com data neste mês. Transferências entre contas de vocês não entram.",
+  "Saídas efetivas do mês":
+    "Dinheiro que saiu das contas neste mês, incluindo pagamentos de fatura. Transferências não entram.",
+  "Ainda a pagar no período": "Contas, despesas e faturas que vencem neste mês e ainda não foram pagas.",
+  "Contas financeiras — saldo no fim do período":
+    "Saldo de cada conta no último dia do mês escolhido: saldo inicial, mais o que entrou, menos o que saiu, contando os lançamentos já registrados até lá. Contas ainda não pagas não são descontadas.",
+  "Obrigações do período": "O que vence neste mês e ainda falta pagar. Use o botão ao lado para registrar o pagamento.",
+  "Gastos e receitas — últimos seis meses":
+    "Compara, mês a mês, o que vocês gastaram com o que receberam. O número embaixo é o mês.",
+  "Gastos por categoria e orçamento":
+    "Para cada categoria, compara o gasto do mês com o limite planejado. Categorias sem gasto e sem orçamento não aparecem.",
+  "Fluxo de caixa por pessoa": "Quanto entrou e saiu das contas em nome de cada pessoa neste mês.",
+  "Calendário do mês":
+    "Cada quadro é um dia. Os botões são contas a pagar (vermelho: vencida). Os valores são dinheiro que entrou (verde) ou saiu (vermelho).",
+  "Agenda de vencimentos": "As pendências do mês em lista, por ordem de vencimento.",
+  "Entradas de caixa": "Dinheiro que entrou nas contas neste mês. Transferências não entram.",
+  "Saídas de caixa": "Dinheiro que saiu das contas neste mês, incluindo pagamentos de fatura.",
+  "Fluxo líquido": "Entradas menos saídas. Negativo quer dizer que saiu mais do que entrou.",
+  "Competência por categoria":
+    "Gasto e orçamento de cada categoria neste mês. Utilização acima de 100% passou do limite.",
+  "Fluxo efetivo — inclui pagamentos de fatura sem duplicar compras":
+    "Lista de tudo o que entrou e saiu das contas no mês. Compras no cartão aparecem só como pagamento da fatura.",
+  "Pendências do período": "O que vence neste mês e ainda não foi pago.",
+  // Movimentações
+  Resultados: "Quantos lançamentos atendem aos filtros escolhidos.",
+  "Despesas filtradas": "Soma das despesas que aparecem com os filtros atuais, pagas ou não.",
+  "Despesas liquidadas":
+    "Parte das despesas filtradas que já foi paga. As do cartão contam quando a fatura está toda paga.",
+  "Receitas filtradas": "Soma das receitas que aparecem com os filtros atuais.",
+  // Cartões e contas recorrentes
+  "Fatura do cartão":
+    "Fatura que vence no mês escolhido. “Saldo da fatura” é o que falta pagar. “Disponível” é o limite menos tudo o que falta pagar, incluindo parcelas futuras.",
+  "Próximas seis faturas — a partir do período selecionado":
+    "Quanto falta pagar em cada fatura dos próximos meses, com o que já foi lançado.",
+  "Compras do cartão": "Compras que fazem parte da fatura do mês escolhido.",
+  "Contas do período":
+    "Contas que vencem neste mês. Clique em “Registrar” quando pagar. “Desfazer ocorrência” remove o registro deste mês, sem apagar o cadastro.",
+  "Todas as contas cadastradas":
+    "Todos os cadastros. “Pausar” esconde a conta sem apagá-la. “Excluir” remove o cadastro, mas mantém os pagamentos já registrados.",
+  // Orçamento e projeção
+  Orçamento: "Soma do limite mensal de todas as categorias.",
+  Disponível: "Orçamento total menos os gastos do mês. Negativo quer dizer que o total planejado foi ultrapassado.",
+  "Orçamento por categoria":
+    "Barra verde: até 80% do limite. Amarela: acima de 80%, ou gasto sem orçamento definido. Vermelha: passou do limite.",
+  Comparativo: "Os mesmos valores em gráfico: gasto do mês ao lado do orçamento de cada categoria.",
+  "Gastos registrados no ano": "Soma das despesas já lançadas com data neste ano, incluindo parcelas futuras.",
+  "Gastos projetados": "O que já foi registrado nos meses passados mais a estimativa do mês atual em diante.",
+  "Receitas projetadas": "Receitas dos meses passados mais a estimativa, que usa a média dos três meses anteriores.",
+  "Saldo projetado": "Receitas projetadas menos gastos projetados no ano. É uma estimativa, não o saldo das contas.",
+  "Projeção anual": "Gastos e receitas de cada mês do ano. Do mês atual em diante, são estimativas.",
+  "Detalhamento — mesma fonte do gráfico":
+    "De onde vem cada estimativa. Projetado é a soma de fixos e parcelas, contas recorrentes ainda não registradas, gastos variáveis estimados e projetos.",
+  // Metas, patrimônio e projetos
+  Meta: "Quanto já foi guardado e quanto falta. “Aportar” e “Retirar” movem dinheiro entre a conta de reserva e outra conta. “Desfazer” apaga aquela transferência.",
+  "Ativos cadastrados": "Soma do que vocês têm e cadastraram nesta tela.",
+  "Passivos cadastrados": "Soma das dívidas cadastradas nesta tela.",
+  "Patrimônio líquido cadastrado": "O que vocês têm menos o que devem, só com os itens desta tela.",
+  Inventário: "Lista dos bens e dívidas. “Referência” é a data em que o valor foi consultado.",
+  Projeto: "Plano com custo e etapas. Marque cada etapa quando terminar. O projeto não altera o saldo das contas.",
+  // Configurações e assistente
+  Pessoas: "Quem usa o programa ou aparece nos lançamentos. Mudar o nome atualiza também os lançamentos antigos.",
+  "Contas financeiras": "Lugares onde existe dinheiro: banco, carteira, poupança. Cartão de crédito não entra aqui.",
+  Cartões: "Cartões de crédito. Os dias de fechamento e vencimento definem em qual fatura cada compra entra.",
+  "Meios de pagamento": "Etiquetas para lembrar como foi pago, como Pix ou boleto. Não têm saldo.",
+  "Categorias e orçamento": "Grupos de gastos e o limite mensal de cada um.",
+  "Assistente IA": "Só é necessário para usar o Assistente IA. Quem não vai usar pode deixar esta caixa em branco.",
+  "Backup e recuperação":
+    "Exportar JSON guarda uma cópia de tudo. Importar JSON substitui tudo pelo arquivo. CSV é só para abrir em planilha. “Apagar dados” zera esta base: exporte antes.",
+  "Assistente financeiro":
+    "Escreva a pergunta e clique em “Enviar”. O programa pede autorização antes de mandar resumos dos seus dados à empresa escolhida.",
+};
+
+/* Pelo título da janela. Também vale quando o título continua com um nome: "Pagar fatura Nubank". */
+const FORM_HELP = {
+  "Nova movimentação":
+    "Comece pelo tipo: os campos mudam conforme a escolha. Despesa é um gasto, receita é dinheiro que entrou e transferência é dinheiro que mudou de conta. Deixe “Já paga” marcada só se o dinheiro já saiu da conta.",
+  "Editar movimentação":
+    "Corrija o que precisar e salve. O tipo não pode ser trocado: se estiver errado, exclua e lance de novo. Desmarcar “Já paga” remove o pagamento.",
+  "Editar parcelamento":
+    "Escolha até onde vai a mudança. Na próxima janela, só o que você alterar será levado às outras parcelas. O pagamento vale sempre só para a parcela aberta.",
+  "Excluir parcelamento":
+    "Escolha quais parcelas apagar. Pagamentos dessas parcelas também somem, e o saldo da conta muda.",
+  "Registrar pagamento":
+    "Confirme de qual conta saiu o dinheiro e em que data. O saldo dessa conta diminui a partir dessa data.",
+  "Pagamento em lote":
+    "Paga de uma vez todas as despesas selecionadas, com a mesma conta, data e pessoa. Cada uma mantém o seu valor.",
+  "Pagar fatura":
+    "O valor já vem com o total que falta. Para pagar só uma parte, digite um valor menor; o restante continua pendente.",
+  Fatura: "Resumo da fatura e pagamentos já feitos. “Desfazer” remove um pagamento registrado por engano.",
+  "Nova conta recorrente":
+    "Cadastre uma vez e a conta aparecerá em cada mês em que vencer. Isto não registra pagamento: ao pagar, use o botão “Registrar”.",
+  "Editar conta recorrente":
+    "As mudanças valem para os meses ainda não registrados, inclusive os vencidos. O que já foi registrado não muda.",
+  "Registrar ocorrência":
+    "Registra a conta deste mês. Informe o valor que veio de verdade e se foi pago com uma conta ou cobrado no cartão.",
+  "Nova meta": "Dê um nome e um valor-alvo. Se não escolher uma conta, o programa cria uma reserva só para esta meta.",
+  "Editar meta": "Altere nome, valor-alvo, prazo ou conta. O dinheiro já guardado não muda.",
+  "Aportar na meta": "Move dinheiro de uma conta para a reserva da meta. Não conta como gasto.",
+  "Retirar da meta": "Move dinheiro da reserva da meta para outra conta. Não conta como receita.",
+  "Novo item":
+    "Ativo é o que vocês têm, como carro ou investimento. Passivo é o que devem, como um financiamento. Isto não altera o saldo das contas.",
+  "Editar patrimônio": "Atualize o valor e a data em que você o consultou.",
+  "Novo projeto": "Descreva o plano, o custo total e as etapas. Isto não cria despesas nem muda saldos.",
+  "Editar projeto": "Ajuste o plano. Etapas mantidas com o mesmo nome continuam marcadas como concluídas.",
+  "Nova pessoa": "Cadastre alguém que gasta, recebe ou é responsável por contas.",
+  "Editar pessoa": "O novo nome aparecerá também nos lançamentos antigos.",
+  "Nova conta": "Cadastre um banco, carteira ou poupança. Para cartão de crédito, use a caixa “Cartões”.",
+  "Editar conta": "Mudar o saldo inicial altera o saldo da conta em todos os meses.",
+  "Novo cartão":
+    "Procure no aplicativo do banco o dia em que a fatura fecha e o dia em que vence. São eles que definem a fatura de cada compra.",
+  "Editar cartão": "Novos dias valem para as próximas compras. As já lançadas continuam na fatura em que estão.",
+  "Nova categoria": "Crie um grupo de gastos e o limite mensal. Use zero se não quiser definir um limite.",
+  "Editar categoria": "O limite vale para todos os meses, inclusive os anteriores.",
+  "Meios de pagamento": "Escreva um por linha. Apagar um meio não altera os lançamentos antigos.",
+};
+
+/* Só para campos que costumam gerar dúvida. */
+const FIELD_HELP = {
+  "Data / competência":
+    "Data da compra ou do recebimento. O gasto conta no mês desta data, mesmo que seja pago depois. Em receitas e transferências, é o dia em que o dinheiro se move.",
+  Pagamento: "Conta financeira: Pix, débito, dinheiro ou boleto. Cartão de crédito: a compra vai para a fatura.",
+  "Conta financeira": "De qual conta saiu, ou vai sair, o dinheiro.",
+  "Vencimento — despesas sem cartão":
+    "Último dia para pagar. Se passar dele sem pagamento, a despesa aparece como vencida.",
+  "Número de parcelas": "Use 1 para compra à vista. Acima disso, o valor informado é o total da compra.",
+  "Primeira parcela — mês opcional":
+    "Deixe em branco para o programa calcular. No cartão, é o mês da fatura da primeira parcela; sem cartão, o mês da primeira cobrança.",
+  "Data efetiva": "Dia em que o dinheiro saiu da conta, mesmo que seja diferente do vencimento.",
+  "Valor previsto (R$)": "Quanto a conta costuma custar. Ao registrar cada mês, você informa o valor real.",
+  Recorrência: "De quanto em quanto tempo a conta se repete, a partir do mês de início.",
+  "Quantidade de ocorrências — opcional":
+    "Quantas vezes a conta vai se repetir. O término é calculado para você. Deixe em branco se não tem fim.",
+  "Término inclusivo — opcional": "Último mês em que a conta existe. Deixe em branco se não tem fim.",
+  Forma:
+    "Conta financeira: o dinheiro sai agora. Cartão: a cobrança entra na fatura e o dinheiro sai quando ela for paga.",
+  "Conta exclusiva da reserva":
+    "Conta que guarda só o dinheiro desta meta. Todo o saldo dela conta para a meta, por isso não use a conta do dia a dia.",
+  "Valor-alvo (R$)": "Quanto vocês querem juntar no total.",
+  Referência: "Data em que você consultou este valor.",
+  "Saldo inicial (R$)":
+    "Quanto havia na conta antes do primeiro lançamento registrado. Não some receitas que você também vai lançar.",
+  "Sinal do saldo inicial": "Escolha “Negativo” se a conta começou no cheque especial.",
+  "Fecha dia": "Dia em que a fatura fecha. Compras feitas nesse dia já vão para a próxima fatura.",
+  "Vence dia": "Dia de pagar a fatura.",
+  "Limite (R$)": "Limite total do cartão, não o que está disponível hoje.",
+  "Orçamento mensal (R$)": "Quanto pretendem gastar por mês nesta categoria. Use 0,00 para não definir limite.",
+  "Modelo — informe um disponível na sua conta": "Nome do modelo de IA, como aparece no site do provedor escolhido.",
+  "Backend próprio opcional — URL HTTPS": "Para quem tem um servidor próprio. Se não sabe o que é, deixe em branco.",
+  "Chave da sessão — não persistida":
+    "Chave de acesso criada no site do provedor. Não é guardada: some ao fechar ou recarregar a página.",
+};
