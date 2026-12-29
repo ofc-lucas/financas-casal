@@ -55,18 +55,22 @@ function payInvoice(cid, my) {
     (f) => {
       const amount = positiveAmount(f);
       if (amount > invoice(cid, my).balance) throw Error("O pagamento não pode exceder o saldo da fatura.");
-      S.invoicePayments.push({
-        id: id(),
-        card: cid,
-        my,
-        amount,
-        date: f.date,
-        account: f.account,
-        person: f.person,
-        method: f.method,
-        note: f.note,
-      });
-      commit("Pagamento da fatura registrado; saldo da conta atualizado.");
+      commit(
+        [
+          put("invoicePayments", {
+            id: id(),
+            card: cid,
+            my,
+            amount,
+            date: f.date,
+            account: f.account,
+            person: f.person,
+            method: f.method,
+            note: f.note,
+          }),
+        ],
+        "Pagamento da fatura registrado; saldo da conta atualizado.",
+      );
     },
     "Pagar fatura " + cn(cid) + " — " + monthBR(my),
     true,
@@ -75,8 +79,7 @@ function payInvoice(cid, my) {
 
 function undoInvoicePayment(pid) {
   if (!confirm("Desfazer este pagamento de fatura?")) return;
-  S.invoicePayments = S.invoicePayments.filter((p) => p.id !== pid);
-  commit("Pagamento de fatura desfeito.");
+  commit([del("invoicePayments", pid)], "Pagamento de fatura desfeito.");
 }
 
 /* Contas recorrentes: ocorrência vinculada à transação exata. */
@@ -160,9 +163,7 @@ function editBill(bid = "") {
         note: f.note,
         active: b.active ?? true,
       };
-      if (bid) S.bills[S.bills.findIndex((x) => x.id === bid)] = record;
-      else S.bills.push(record);
-      commit("Conta recorrente salva.");
+      commit([put("bills", record)], "Conta recorrente salva.");
     },
   );
 }
@@ -176,14 +177,12 @@ function calculateBillEnd() {
 
 function toggleBill(bid) {
   const b = S.bills.find((x) => x.id === bid);
-  b.active = !b.active;
-  save();
+  save([put("bills", { ...b, active: !b.active })]);
 }
 
 function deleteBill(bid) {
   if (!confirm("Excluir o cadastro recorrente? Movimentações anteriores serão mantidas.")) return;
-  S.bills = S.bills.filter((b) => b.id !== bid);
-  save();
+  save([del("bills", bid)]);
 }
 
 function payBill(bid, my) {
@@ -250,10 +249,9 @@ function payBill(bid, my) {
       } else {
         if (!account(f.account)) throw Error("Selecione uma conta.");
         t.account = f.account;
-        t.payment = { id: id(), date: f.date, account: f.account, person: f.person, method: f.method, note: f.note };
+        t.payment = newPayment(f);
       }
-      S.transactions.push(t);
-      commit("Ocorrência registrada com vínculo único.");
+      commit([put("transactions", t)], "Ocorrência registrada com vínculo único.");
     },
     "Registrar",
   );
@@ -264,8 +262,7 @@ function undoBill(bid, my) {
   if (!t) return;
   if (!confirm("Remover esta ocorrência e desfazer seu efeito no caixa?")) return;
   try {
-    safeDeleteTransactions([t]);
-    save("Ocorrência desfeita, independentemente do mês do pagamento.");
+    save(deleteTransactions([t]), "Ocorrência desfeita, independentemente do mês do pagamento.");
   } catch (e) {
     toast(e.message, true);
   }

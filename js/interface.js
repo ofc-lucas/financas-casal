@@ -70,6 +70,42 @@ $("#modal").addEventListener("click", (e) => {
 
 $("#modal").addEventListener("close", syncFromOtherTab);
 
+/* Entrega as mudanças ao módulo de dados e redesenha a tela.
+   save mantém a janela aberta; commit fecha. O texto de sucesso só aparece se gravou. */
+function save(changes = [], text = "") {
+  const result = applyChanges(changes);
+  render();
+  if (result.ok ? text : result.message) toast(result.ok ? text : result.message, !result.ok);
+}
+
+function commit(changes, text = "Salvo.") {
+  const result = applyChanges(changes);
+  closeModal();
+  render();
+  if (result.ok ? text : result.message) toast(result.ok ? text : result.message, !result.ok);
+}
+
+/* Aviso fixo enquanto houver alterações não gravadas. */
+function showSaveNotice() {
+  const n = $("#saveNotice");
+  n.hidden = !unsaved;
+  n.innerHTML = unsaved
+    ? `<strong>⚠️ Suas últimas alterações NÃO foram salvas.</strong> ${esc(unsaved)}<div class="row"><button onclick="save([],'Alterações salvas.')">Tentar salvar de novo</button><button onclick="exportJSON()">Exportar backup</button></div>`
+    : "";
+}
+
+/* Acompanha gravações de outras abas. Com um cadastro aberto, espera ele ser fechado. */
+function syncFromOtherTab() {
+  if (unsaved || $("#modal").open) return;
+  try {
+    if (!loadStored()) return;
+  } catch (e) {
+    return;
+  }
+  render();
+  if (!blocked) toast("Dados atualizados: houve alteração em outra aba.");
+}
+
 /* Redesenhar a tela apaga o botão focado; devolve o foco ao botão equivalente. */
 function keepFocus(draw) {
   const el = document.activeElement,
@@ -185,8 +221,7 @@ function simpleOptions(arr, value) {
 
 function deleteRecord(collection, rid) {
   if (confirm("Excluir este item?")) {
-    S[collection] = S[collection].filter((x) => x.id !== rid);
-    save();
+    save([del(collection, rid)]);
   }
 }
 

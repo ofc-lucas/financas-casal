@@ -46,8 +46,10 @@ function editPerson(pid = "") {
   const p = person(pid) || { name: "" };
   modal(pid ? "Editar pessoa" : "Nova pessoa", field("name", "Nome", p.name, "text", "required"), (f) => {
     if (!f.name.trim()) throw Error("Informe o nome.");
-    upsert("people", { id: pid || id(), name: f.name.trim() });
-    commit("Nome salvo; referências históricas preservadas por ID.");
+    commit(
+      [put("people", { id: pid || id(), name: f.name.trim() })],
+      "Nome salvo; referências históricas preservadas por ID.",
+    );
   });
 }
 
@@ -68,14 +70,15 @@ function editAccount(aid = "") {
     )}</div><div class="note">O saldo inicial antecede todas as movimentações cadastradas. Não deve incluir novamente as receitas registradas.</div>`,
     (f) => {
       if (!f.name.trim() || !person(f.person)) throw Error("Nome e titular são obrigatórios.");
-      upsert("accounts", {
-        ...a,
-        id: aid || id(),
-        name: f.name.trim(),
-        person: f.person,
-        opening: cents(f.opening) * (f.negative === "yes" ? -1 : 1),
-      });
-      commit();
+      commit([
+        put("accounts", {
+          ...a,
+          id: aid || id(),
+          name: f.name.trim(),
+          person: f.person,
+          opening: cents(f.opening) * (f.negative === "yes" ? -1 : 1),
+        }),
+      ]);
     },
   );
 }
@@ -102,16 +105,17 @@ function editCard(cid = "") {
         dueDay = +f.dueDay;
       if (!f.name.trim() || ![closeDay, dueDay].every((n) => Number.isInteger(n) && n >= 1 && n <= 31))
         throw Error("Nome e dias válidos são obrigatórios.");
-      upsert("cards", {
-        ...c,
-        id: cid || id(),
-        name: f.name.trim(),
-        person: f.person,
-        closeDay,
-        dueDay,
-        limit: cents(f.limit),
-      });
-      commit();
+      commit([
+        put("cards", {
+          ...c,
+          id: cid || id(),
+          name: f.name.trim(),
+          person: f.person,
+          closeDay,
+          dueDay,
+          limit: cents(f.limit),
+        }),
+      ]);
     },
   );
 }
@@ -132,8 +136,7 @@ function editCategory(cid = "") {
       field("budget", "Orçamento mensal (R$)", amtInput(c.budget), "text", "required"),
     (f) => {
       if (!f.name.trim()) throw Error("Nome obrigatório.");
-      upsert("categories", { ...c, id: cid || id(), name: f.name.trim(), budget: cents(f.budget) });
-      commit();
+      commit([put("categories", { ...c, id: cid || id(), name: f.name.trim(), budget: cents(f.budget) })]);
     },
   );
 }
@@ -160,8 +163,7 @@ function editMethods() {
         ),
       ];
       if (!methods.length) throw Error("Cadastre pelo menos um meio.");
-      S.methods = methods;
-      commit();
+      commit([setField("methods", methods)]);
     },
   );
 }

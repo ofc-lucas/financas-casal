@@ -91,15 +91,16 @@ function editGoal(gid = "") {
     (f) => {
       const target = cents(f.target);
       if (!f.name.trim() || target <= 0) throw Error("Nome e valor-alvo são obrigatórios.");
+      const changes = [];
       let aid = f.account;
       if (!aid) {
         aid = id();
-        S.accounts.push({ id: aid, name: "Reserva — " + f.name.trim(), person: f.person, opening: 0, reserve: true });
+        changes.push(
+          put("accounts", { id: aid, name: "Reserva — " + f.name.trim(), person: f.person, opening: 0, reserve: true }),
+        );
       }
       const record = { ...g, id: gid || id(), name: f.name.trim(), target, deadline: f.deadline, account: aid };
-      if (gid) S.goals[S.goals.findIndex((x) => x.id === gid)] = record;
-      else S.goals.push(record);
-      commit("Meta salva.");
+      commit([...changes, put("goals", record)], "Meta salva.");
     },
   );
 }
@@ -125,27 +126,30 @@ function goalTransfer(gid, withdraw) {
     (f) => {
       const amount = positiveAmount(f);
       if (!account(f.other) || !validDate(f.date)) throw Error("Selecione a conta e a data.");
-      S.transactions.push({
-        id: id(),
-        kind: "transfer",
-        amount,
-        date: f.date,
-        person: account(g.account)?.person,
-        from: withdraw ? g.account : f.other,
-        to: withdraw ? f.other : g.account,
-        goalId: gid,
-        description: (withdraw ? "Retirada: " : "Aporte: ") + g.name + (f.note ? " — " + f.note : ""),
-        createdAt: new Date().toISOString(),
-      });
-      commit("Transferência registrada.");
+      commit(
+        [
+          put("transactions", {
+            id: id(),
+            kind: "transfer",
+            amount,
+            date: f.date,
+            person: account(g.account)?.person,
+            from: withdraw ? g.account : f.other,
+            to: withdraw ? f.other : g.account,
+            goalId: gid,
+            description: (withdraw ? "Retirada: " : "Aporte: ") + g.name + (f.note ? " — " + f.note : ""),
+            createdAt: new Date().toISOString(),
+          }),
+        ],
+        "Transferência registrada.",
+      );
     },
   );
 }
 
 function deleteGoal(gid) {
   if (!confirm("Excluir a meta? A conta de reserva e o histórico serão mantidos.")) return;
-  S.goals = S.goals.filter((g) => g.id !== gid);
-  save();
+  save([del("goals", gid)]);
 }
 
 /* Patrimônio e projetos. */
@@ -191,8 +195,7 @@ function editAsset(aid = "") {
         date: f.date,
         note: f.note,
       };
-      upsert("assets", record);
-      commit();
+      commit([put("assets", record)]);
     },
   );
 }
@@ -246,25 +249,26 @@ function editProject(pid = "") {
         .map((s) => s.trim())
         .filter(Boolean)
         .map((name) => p.milestones.find((m) => m.name === name) || { id: id(), name, done: false });
-      upsert("projects", {
-        ...p,
-        id: pid || id(),
-        name: f.name.trim(),
-        amount,
-        count,
-        start: f.start,
-        end: f.end,
-        status: f.status,
-        enabled: !!f.enabled,
-        milestones,
-        note: f.note,
-      });
-      commit();
+      commit([
+        put("projects", {
+          ...p,
+          id: pid || id(),
+          name: f.name.trim(),
+          amount,
+          count,
+          start: f.start,
+          end: f.end,
+          status: f.status,
+          enabled: !!f.enabled,
+          milestones,
+          note: f.note,
+        }),
+      ]);
     },
   );
 }
 
 function toggleMilestone(pid, j, done) {
-  S.projects.find((p) => p.id === pid).milestones[j].done = done;
-  save();
+  const p = S.projects.find((x) => x.id === pid);
+  save([put("projects", { ...p, milestones: p.milestones.map((m, i) => (i === j ? { ...m, done } : m)) })]);
 }

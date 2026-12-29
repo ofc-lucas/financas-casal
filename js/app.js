@@ -72,8 +72,7 @@ function changeMonth(n) {
 }
 
 function toggleDark() {
-  S.settings.dark = !S.settings.dark;
-  save();
+  save([setField("settings", { ...S.settings, dark: !S.settings.dark })]);
 }
 
 function render() {
@@ -81,6 +80,8 @@ function render() {
 }
 
 function drawPage() {
+  showSaveNotice();
+  pruneSelection();
   document.body.classList.toggle("dark", !!S.settings.dark);
   document.body.classList.toggle("blocked", !!blocked);
   if (blocked) {
@@ -119,8 +120,7 @@ function drawPage() {
 /* Inicialização defensiva: falhas não descartam silenciosamente a base. */
 function init() {
   try {
-    const stored = localStorage.getItem(KEY);
-    if (stored !== null) adoptStored(stored);
+    loadStored();
   } catch (e) {
     toast("O armazenamento deste navegador está indisponível: nada será salvo. " + e.message, true);
   }
@@ -129,9 +129,7 @@ function init() {
   window.matchMedia?.("(max-width:760px)").addEventListener("change", () => {
     if (!$("#modal").open && !["chat", "settings"].includes(ui.page)) render();
   });
-  window.addEventListener("storage", (e) => {
-    if (e.key === KEY) syncFromOtherTab();
-  });
+  storage.watch(syncFromOtherTab);
   window.addEventListener("beforeunload", (e) => {
     if (unsaved) e.preventDefault();
   });

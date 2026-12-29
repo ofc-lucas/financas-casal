@@ -418,6 +418,7 @@ function createMovement(f, base) {
     invoiceMY = base.card ? invoiceMonth(f.date, card(base.card)) : "";
   // O vencimento da primeira parcela nunca fica antes do mês inicial escolhido.
   const firstDue = base.due && f.first && monthOf(base.due) < f.first ? f.first : monthOf(base.due);
+  const changes = [];
   for (let j = 0; j < count; j++) {
     const t = { ...clone(base), id: id(), createdAt: new Date().toISOString(), amount: q + (j < rem ? 1 : 0) };
     if (base.card) t.invoiceMY = invoiceMY;
@@ -433,9 +434,12 @@ function createMovement(f, base) {
     // Só a primeira parcela pode nascer paga; as próximas ficam a vencer.
     if (base.kind === "expense" && !base.card && f.paid && j === 0)
       t.payment = { id: id(), date: t.date, account: f.account, person: f.person, method: f.method, note: "" };
-    S.transactions.push(t);
+    changes.push(put("transactions", t));
   }
-  commit(count > 1 ? `${count} parcelas criadas; soma exata de ${money(amount)}.` : "Movimentação registrada.");
+  commit(
+    changes,
+    count > 1 ? `${count} parcelas criadas; soma exata de ${money(amount)}.` : "Movimentação registrada.",
+  );
 }
 
 /* Edição: somente o que mudou no formulário é levado às outras parcelas.
@@ -460,15 +464,16 @@ function updateMovement(f, base, old, scope) {
       return;
   }
   const byId = new Map(next.map((t) => [t.id, t]));
-  S.transactions = S.transactions.map((t) => byId.get(t.id) || t);
   commit(
+    next.map((t) => put("transactions", t)),
     old.payment && !byId.get(old.id).payment
       ? "Movimentação atualizada; pagamento removido."
       : "Movimentação atualizada.",
   );
 }
 
-function safeDeleteTransactions(targets) {
+/* Mudanças que excluem as movimentações; recusa se deixar fatura com pagamento maior que o total. */
+function deleteTransactions(targets) {
   for (const c of S.cards) {
     const months = [...new Set(targets.filter((t) => t.card === c.id).map(transactionInvoice))];
     for (const my of months) {
@@ -478,9 +483,16 @@ function safeDeleteTransactions(targets) {
         throw Error("Desfaça os pagamentos da fatura antes de excluir estas compras.");
     }
   }
-  const ids = new Set(targets.map((t) => t.id));
-  S.transactions = S.transactions.filter((t) => !ids.has(t.id));
-  ids.forEach((tid) => ui.selected.delete(tid));
+  return targets.map((t) => del("transactions", t.id));
+}
+
+/* Tira da seleção o que não existe mais. */
+function pruneSelection() {
+  if (!ui.selected.size) return;
+  const ids = new Set(S.transactions.map((t) => t.id));
+  ui.selected.forEach((tid) => {
+    if (!ids.has(tid)) ui.selected.delete(tid);
+  });
 }
 
 function deleteMovement(tid) {
@@ -503,21 +515,20 @@ function deleteMovement(tid) {
       ),
       (f) => {
         if (!confirm("Excluir os itens selecionados? Os efeitos no caixa também serão removidos.")) return;
-        safeDeleteTransactions(
+        const changes = deleteTransactions(
           S.transactions.filter(
             (x) =>
               x.id === tid ||
               (x.group === t.group && (f.scope === "all" || (f.scope === "future" && x.installN >= t.installN))),
           ),
         );
-        commit("Parcelas excluídas.");
+        commit(changes, "Parcelas excluídas.");
       },
       "Excluir",
     );
   } else if (confirm("Excluir esta movimentação e seus efeitos no caixa?")) {
     try {
-      safeDeleteTransactions([t]);
-      save("Excluída.");
+      save(deleteTransactions([t]), "Excluída.");
     } catch (e) {
       toast(e.message, true);
     }
@@ -533,8 +544,7 @@ function bulkDelete() {
   if (!confirm(`Excluir ${targets.length} movimentações, somando ${money(sum(targets))}, e seus efeitos no caixa?`))
     return;
   try {
-    safeDeleteTransactions(targets);
-    save("Movimentações excluídas.");
+    save(deleteTransactions(targets), "Movimentações excluídas.");
   } catch (e) {
     toast(e.message, true);
   }
@@ -565,12 +575,20 @@ function paymentForm(amount, callback, title = "Registrar pagamento", allowAmoun
   );
 }
 
+const newPayment = (f) => ({
+  id: id(),
+  date: f.date,
+  account: f.account,
+  person: f.person,
+  method: f.method,
+  note: f.note,
+});
+
 function payExpense(tid) {
   const t = S.transactions.find((t) => t.id === tid);
   if (!t || t.kind !== "expense" || t.card || t.payment) return;
   paymentForm(t.amount, (f) => {
-    t.payment = { id: id(), date: f.date, account: f.account, person: f.person, method: f.method, note: f.note };
-    commit("Pagamento registrado.");
+    commit([put("transactions", { ...t, payment: newPayment(f) })], "Pagamento registrado.");
   });
 }
 
@@ -578,8 +596,8 @@ function undoExpense(tid) {
   const t = S.transactions.find((t) => t.id === tid);
   if (!t?.payment) return;
   if (confirm("Desfazer pagamento? A despesa permanecerá cadastrada.")) {
-    delete t.payment;
-    save("Pagamento desfeito.");
+    const { payment, ...unpaid } = t;
+    save([put("transactions", unpaid)], "Pagamento desfeito.");
   }
 }
 
@@ -596,19 +614,9 @@ function bulkPay() {
   paymentForm(
     sum(targets),
     (f) => {
-      targets.forEach(
-        (t) =>
-          (t.payment = {
-            id: id(),
-            date: f.date,
-            account: f.account,
-            person: f.person,
-            method: f.method,
-            note: f.note,
-          }),
-      );
+      const changes = targets.map((t) => put("transactions", { ...t, payment: newPayment(f) }));
       ui.selected.clear();
-      commit(`${targets.length} pagamentos registrados.`);
+      commit(changes, `${targets.length} pagamentos registrados.`);
     },
     "Pagamento em lote",
   );

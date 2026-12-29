@@ -10,11 +10,9 @@ function saveAISettings() {
     toast("Use backend HTTPS ou localhost.", true);
     return;
   }
-  S.settings.aiProvider = provider;
-  S.settings.aiModel = $("#model").value.trim();
-  S.settings.aiEndpoint = endpoint;
+  const settings = { ...S.settings, aiProvider: provider, aiModel: $("#model").value.trim(), aiEndpoint: endpoint };
   if ($("#apiKey").value.trim()) sessionKeys[provider] = $("#apiKey").value.trim();
-  save("Configuração salva; chave mantida somente na sessão.");
+  save([setField("settings", settings)], "Configuração salva; chave mantida somente na sessão.");
 }
 
 function aiContext() {
