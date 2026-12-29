@@ -1,0 +1,82 @@
+DIÁRIO DE MUDANÇAS - FINANÇAS DO CASAL
+======================================
+
+Como usar
+- Ler antes de começar qualquer mudança. Atualizar depois de terminar, no mesmo commit.
+- "Situação atual", "Decisões" e "Próximos passos" são sempre reescritos para mostrar o momento atual.
+- "Histórico" só cresce: a mudança mais nova fica em cima, com até 5 linhas.
+- O repositório é público: nada de nomes reais, valores, dados das planilhas, senhas ou chaves.
+
+
+SITUAÇÃO ATUAL (29/12/2026)
+---------------------------
+- Todo o trabalho está no branch "melhorias". A main e o site publicado ainda têm a versão antiga.
+- Os dados ficam só no navegador de cada aparelho. Os do casal são reais: pedir backup antes de sugerir apagar algo.
+- O casal está testando a importação das duas planilhas e o fechamento do mês.
+
+
+PRÓXIMOS PASSOS
+---------------
+1. Receber o resultado dos testes e corrigir o que aparecer.
+2. Unir "melhorias" à main, só quando for autorizado.
+3. Firebase, para usar os mesmos dados em vários aparelhos (adiado pelo usuário).
+
+Ideias ainda não aprovadas
+- Projetos com controle de total, pago e pendente por fornecedor.
+- Empréstimos, com o saldo que falta pagar.
+- Ler extrato do banco em OFX ou CSV.
+
+
+DECISÕES QUE VALEM
+------------------
+Cartão e parcelas
+- Compra no dia do fechamento entra na próxima fatura.
+- Em compra parcelada marcada como paga, só a primeira parcela nasce paga.
+
+Saldo e fechamento do mês
+- O saldo muda pela data do pagamento, não pela data do gasto.
+- No fechamento, o valor em destaque é o que fica nas contas, já com o saldo do mês anterior.
+- Ao pagar conta de mês anterior, o app pergunta se foi paga no vencimento ou em outra data.
+- Nenhum número deve se repetir dentro do mesmo quadro.
+
+Compras de outras pessoas
+- Não contam como gasto do casal. O que a pessoa devolve é recebimento, não receita.
+
+Receitas recorrentes e previsto
+- Receita recorrente entra na previsão, mas só soma no saldo depois de registrada.
+- O previsto é por pessoa: o digitado ou importado vale mais que o calculado.
+
+Importação de planilhas
+- Só acrescenta lançamentos. Repetidos e parecidos vêm desmarcados.
+- "Mudar o saldo" lança entradas e saídas nas contas. "Histórico" aparece só em gastos e relatórios.
+- Planilha com meses lado a lado: o padrão é mudar o saldo, usando o "Saldo em conta" como partida.
+- Planilha com uma aba por mês: o padrão é histórico, porque os reembolsos não estão ligados às compras.
+  O salário é calculado pelo quadro de saldo, pois só existe dentro da fórmula.
+- Os totais lidos são sempre comparados com os totais escritos na planilha.
+
+
+HISTÓRICO
+---------
+29/12/2026 - Diário
+- Criados este diário e o CLAUDE.md, que manda ler o diário no início de cada sessão.
+
+29/12/2026 - Salário, receitas recorrentes e previsto x realizado
+- Importador passou a trazer o salário e a coluna "Previsto" das planilhas.
+- Criadas as receitas recorrentes e o quadro "Previsto x realizado".
+- Valor igual ao de outra pessoa não conta mais como lançamento parecido.
+
+29/12/2026 - Fechamento do mês
+- Criado o quadro que mostra se o mês ficou positivo ou negativo, depois redesenhado sem repetições.
+- Criado o botão "Corrigir datas" para pagamentos registrados no mês errado.
+
+29/12/2026 - Importar planilhas
+- Tela nova, modelo em Excel com orientações, conferência antes de gravar e opção de desfazer.
+- A importação pode mudar o saldo e mostra o resultado antes de confirmar.
+
+29/12/2026 - Compras de outras pessoas, saldo e ajuda
+- Divisão de compras, cobrança por pessoa, avatares, saldo de hoje e previsão no Dashboard.
+- Trilha "Aprender a usar" e botões de ajuda em todas as telas.
+
+28 e 29/12/2026 - Revisão geral em 8 passos
+- Correções de cálculo, proteção dos dados, backups validados, celular, acessibilidade, testes e divisão em arquivos.
+- Removidas a tela "Código", a versão V4, a cópia da V5 e os importadores antigos.
