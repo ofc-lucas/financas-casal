@@ -14,6 +14,7 @@ App de controle financeiro para casal. Site estático: HTML, CSS e JavaScript pu
 | `testes/regras-firebase.js` | Teste das regras no emulador (precisa de Java 25) |
 | `CLAUDE.md` | Regras que o Claude lê no início de cada sessão |
 | `index.html` | Estrutura da página e ordem de carregamento dos scripts |
+| `manifest.webmanifest`, `icones/` | Nome, ícone e tela cheia ao instalar no celular ou no computador |
 | `css/estilo.css` | Aparência, celular, tema escuro e impressão |
 | `js/formato.js` | Dinheiro em centavos, datas, meses e textos seguros |
 | `js/armazenamento.js` | Único arquivo que usa o localStorage |

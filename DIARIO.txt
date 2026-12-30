@@ -78,6 +78,10 @@ Importação de planilhas
 
 HISTÓRICO
 ---------
+30/12/2026 - Ícone próprio
+- O app pode ser instalado na tela inicial, com ícone e nome próprios, e abre em tela cheia.
+- Continua precisando de internet para abrir.
+
 30/12/2026 - Nuvem do casal (login e sincronização)
 - Caixa nova em Configurações: entrar, enviar os dados, ver o estado e sair. Fica em js/nuvem.js.
 - A base do navegador não é alterada pela nuvem. Tema e assistente continuam em cada aparelho.
