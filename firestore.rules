@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// Só quem está em casas/{casa}/membros lê e grava os dados daquela casa.
+// A lista de membros é feita à mão no painel do Firebase: o app não consegue mudá-la.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function membro(casa) {
+      return request.auth != null
+        && exists(/databases/$(db)/documents/casas/$(casa)/membros/$(request.auth.uid));
+    }
+
+    // Cada pessoa só confere se ela mesma é membro.
+    match /casas/{casa}/membros/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /casas/{casa}/dados/{lista}/itens/{item} {
+      allow read, write: if membro(casa);
+    }
+
+    // O que não aparece acima é negado.
+  }
+}

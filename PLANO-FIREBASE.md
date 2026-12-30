@@ -1,6 +1,6 @@
 # Plano: Firebase com login só para o casal
 
-Situação: **proposta, nada foi implementado.** Cada etapa só começa com autorização.
+Situação: **aprovado em 29/12/2026.** Etapa 2 (regras) pronta e testada. Etapas 0 e 1 estão com o casal. O app ainda não mudou.
 
 ## Objetivo
 
@@ -26,23 +26,7 @@ Exemplo: uma pessoa lança uma compra no celular. O app grava no aparelho e envi
 2. As regras do banco, que rodam no servidor, só liberam quem está na lista de membros. A lista só muda pelo painel.
 3. Mesmo que alguém crie uma conta ou copie o código, o banco recusa o acesso.
 
-Regras previstas:
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{db}/documents {
-    function membro(casa) {
-      return request.auth != null
-        && exists(/databases/$(db)/documents/casas/$(casa)/membros/$(request.auth.uid));
-    }
-    match /casas/{casa}/dados/{lista}/itens/{item} {
-      allow read, write: if membro(casa);
-    }
-    // O que não está aqui é negado, inclusive mudar a lista de membros.
-  }
-}
-```
+As regras estão em `firestore.rules`. O teste `testes/regras-firebase.js` confere 20 situações no emulador oficial, só com dados inventados.
 
 A configuração do Firebase que fica no código, inclusive a `apiKey`, só identifica o projeto e não dá acesso aos dados. Quem protege são o login e as regras. Senhas e a chave de publicação nunca entram no código.
 
@@ -91,7 +75,7 @@ Cada registro baixado conta como uma leitura. Com 3 mil registros, uma abertura 
 
 As telas quase não mudam, porque toda alteração já passa por `applyChanges`. Abrir o `index.html` direto do computador continua funcionando sem login, com dados só daquele aparelho.
 
-**Exceção às regras do projeto:** entram a biblioteca oficial do Firebase e um serviço externo. Escrever login e sincronização à mão seria menos seguro. O `CLAUDE.md` precisa ser ajustado quando isso for aprovado.
+**Exceção às regras do projeto:** entram a biblioteca oficial do Firebase e um serviço externo. Escrever login e sincronização à mão seria menos seguro. A exceção está no `CLAUDE.md`.
 
 ## Etapas
 
@@ -110,6 +94,18 @@ A ordem importa: **o repositório só fica privado no fim**, porque isso tira do
 
 Nas etapas 2 a 4 só se usam dados inventados. Até a etapa 5, dá para voltar atrás sem perda: o app atual e o JSON continuam valendo.
 
+## Passo a passo da etapa 1
+
+O painel pode mostrar nomes um pouco diferentes. Em caso de dúvida, pare e pergunte antes de confirmar.
+
+1. **Projeto:** em console.firebase.google.com, crie um projeto com um nome neutro, sem o nome de vocês. Desligue o Google Analytics. Fique no plano Spark e não cadastre cartão.
+2. **Banco:** em Firestore, crie o banco com edição Standard, ID `(default)`, local `southamerica-east1 (São Paulo)` e modo de produção. Não use o modo de teste, que deixa os dados abertos.
+3. **Regras:** na aba Regras do Firestore, apague o que houver, cole o conteúdo de `firestore.rules` e publique.
+4. **Contas:** em Authentication, ative só "E-mail/senha". Em Usuários, adicione as duas contas, com senhas longas e usadas só aqui.
+5. **Fechar o cadastro:** nas configurações do Authentication, em "Ações do usuário", desmarque a permissão para criar conta e a para excluir conta.
+6. **Membros:** copie o UID de cada conta. No Firestore, crie a coleção `casas`, o documento `casal` e, dentro dele, a coleção `membros`. Nela, crie um documento para cada pessoa: o ID do documento é o UID. Se o painel pedir um campo, use `ativo` = `true`.
+7. **App da Web:** nas configurações do projeto, registre um app da Web, sem Hosting por enquanto, e copie o bloco `firebaseConfig`.
+
 ## Riscos e cuidados
 
 | Risco | Cuidado |
@@ -122,7 +118,9 @@ Nas etapas 2 a 4 só se usam dados inventados. Até a etapa 5, dá para voltar a
 
 ## Decisões do casal
 
-| Pergunta | Sugestão |
+As duas primeiras sugestões foram aprovadas junto com o plano.
+
+| Pergunta | Resposta |
 |---|---|
 | Entrar com e-mail e senha ou com a conta Google? | E-mail e senha: mais simples de limitar a duas contas |
 | As duas pessoas podem ver e alterar tudo? | Sim, como hoje |

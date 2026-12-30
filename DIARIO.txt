@@ -19,7 +19,8 @@ SITUAÇÃO ATUAL (29/12/2026)
 PRÓXIMOS PASSOS
 ---------------
 1. Levar os dados do computador para o site: Exportar JSON em um, Importar JSON no outro.
-2. Aprovar o PLANO-FIREBASE.md (login só para o casal e dados iguais nos aparelhos). Nada foi implementado.
+2. Firebase (PLANO-FIREBASE.md, aprovado). Com o casal: etapa 0 (backup) e etapa 1 (criar o projeto no painel).
+3. Depois que o casal enviar o firebaseConfig: etapa 3 (login) e etapa 4 (sincronizar), só com dados inventados.
    O repositório só fica privado na última etapa: antes disso, o site atual sairia do ar.
 
 Ideias ainda não aprovadas
@@ -73,6 +74,10 @@ Importação de planilhas
 
 HISTÓRICO
 ---------
+30/12/2026 - Regras de segurança do Firebase
+- Plano aprovado: login com e-mail e senha, e as duas pessoas veem e alteram tudo.
+- firestore.rules libera só os membros do casal; 20 situações testadas no emulador. O app ainda não mudou.
+
 29/12/2026 - Plano do Firebase
 - Criado o PLANO-FIREBASE.md, com segurança, etapas, riscos e decisões do casal. O app não mudou.
 

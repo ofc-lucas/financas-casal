@@ -9,7 +9,9 @@ App de controle financeiro para casal. Site estático: HTML, CSS e JavaScript pu
 | Arquivo | Conteúdo |
 |---|---|
 | `DIARIO.txt` | Situação atual, decisões, próximos passos e histórico de mudanças |
-| `PLANO-FIREBASE.md` | Proposta de login e sincronização, ainda não implementada |
+| `PLANO-FIREBASE.md` | Plano aprovado de login e sincronização, com o passo a passo do painel |
+| `firestore.rules`, `firebase.json` | Regras de acesso ao banco na nuvem e configuração do emulador |
+| `testes/regras-firebase.js` | Teste das regras no emulador (precisa de Java 25) |
 | `CLAUDE.md` | Regras que o Claude lê no início de cada sessão |
 | `index.html` | Estrutura da página e ordem de carregamento dos scripts |
 | `css/estilo.css` | Aparência, celular, tema escuro e impressão |
