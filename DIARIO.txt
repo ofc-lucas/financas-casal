@@ -19,8 +19,8 @@ SITUAÇÃO ATUAL (29/12/2026)
 PRÓXIMOS PASSOS
 ---------------
 1. Levar os dados do computador para o site: Exportar JSON em um, Importar JSON no outro.
-2. Firebase (PLANO-FIREBASE.md): com autorização, levar à main. A nuvem é opcional: quem não entra não nota diferença.
-3. Com o casal: fechar o cadastro no painel (em 30/12 parecia aberto), backup e etapa 5 (enviar os dados reais).
+2. Firebase (PLANO-FIREBASE.md): a nuvem já está na main e é opcional. Quem não entra não nota diferença.
+3. Com o casal: backup e etapa 5 (enviar os dados reais). Cadastro de contas novas desligado no painel pelo casal.
    O repositório só fica privado na última etapa: antes disso, o site atual sairia do ar.
 
 Ideias ainda não aprovadas
