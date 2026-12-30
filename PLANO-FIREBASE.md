@@ -1,6 +1,6 @@
 # Plano: Firebase com login só para o casal
 
-Situação: **aprovado em 29/12/2026.** Etapa 2 (regras) pronta e testada. Etapas 0 e 1 estão com o casal. O app ainda não mudou.
+Situação: **aprovado em 29/12/2026.** Etapas 1 a 4 prontas; login e sincronização foram testados no emulador, com dados inventados. Falta o casal levar o app para a `main`, fazer a etapa 0 (backup) e a etapa 5 (dados reais).
 
 ## Objetivo
 
@@ -45,7 +45,7 @@ Tema escuro, configuração do assistente e progresso da trilha continuam em cad
 
 ### Sem internet
 
-O app abre e aceita lançamentos, que são enviados quando a conexão voltar. Um aviso mostra "Salvo na nuvem", "Enviando" ou "Sem internet". Importar uma base inteira ou apagar tudo exige internet.
+Com o app já aberto, os lançamentos continuam funcionando e são enviados quando a conexão voltar. Abrir a página do zero sem internet ainda não é garantido. Um aviso mostra "Salvo na nuvem", "Enviando" ou "Sem internet". Importar uma base inteira ou apagar tudo exige internet.
 
 Os dados ficam copiados no aparelho. Por isso, no login o app pergunta se o aparelho é de confiança; se não for, nada fica guardado nele. "Sair" limpa a cópia, depois de conferir se tudo foi enviado.
 
@@ -66,8 +66,8 @@ Cada registro baixado conta como uma leitura. Com 3 mil registros, uma abertura 
 |---|---|
 | `js/nuvem.js` (novo) | Login, envio e recebimento. Único arquivo que conhece o Firebase |
 | `js/dados.js` | `applyChanges` também entrega as mudanças à nuvem; receber mudanças do outro aparelho |
-| `js/armazenamento.js` | Cópia do aparelho e fila do que falta enviar |
-| `js/validacao.js` | Conferir o que chega da nuvem; um registro com defeito não pode travar o app |
+| `js/armazenamento.js` | Modo da nuvem e preferências do aparelho. A cópia e a fila ficam com a biblioteca do Firebase |
+| `bibliotecas/firebase/` (novo) | Biblioteca oficial, carregada só por quem usa a nuvem |
 | `js/backup.js` | Importar e apagar passam a valer para os dois: aviso claro e backup antes |
 | `index.html`, `js/app.js`, `js/configuracoes.js` | Tela de login, aviso de sincronização e botão Sair |
 | `js/ajuda-textos.js` | Textos e uma etapa na trilha |
@@ -113,7 +113,7 @@ O painel pode mostrar nomes um pouco diferentes. Em caso de dúvida, pare e perg
 | Os dois aparelhos já têm dados diferentes | Escolher um como base. O app não junta duas bases sozinho |
 | Alguém apaga algo e some para os dois | Confirmação clara. O Firebase grátis não inclui a exportação automática do banco, então o app lembra de exportar o JSON todo mês |
 | Senha descoberta | Senha longa e só deste app, e verificação em duas etapas na conta Google que administra o projeto |
-| Uma pessoa exclui uma conta enquanto a outra lança nela | O app mantém o lançamento e avisa que a conta foi removida |
+| Uma pessoa exclui uma conta enquanto a outra lança nela | O lançamento sai das contas, mas continua na nuvem, e um aviso mostra qual é, para baixar ou remover |
 | Mudança de preço ou de limite do Firebase | Sem cartão, não há cobrança. O JSON permite sair quando quiser |
 
 ## Decisões do casal

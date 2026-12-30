@@ -27,6 +27,7 @@ const setField = (field, value) => ({ type: "set", field, value });
    Devolve {ok, message}; só há sucesso quando ok é true. */
 function applyChanges(changes = []) {
   if (blocked) return { ok: false, message: "Recupere a base antes de fazer alterações." };
+  if (cloudOn() && cloud.state !== "ready") return { ok: false, message: "Os dados da nuvem ainda não estão prontos." };
   const collections = new Map();
   changes.forEach((c) => {
     if (c.type === "set") {
@@ -45,7 +46,7 @@ function applyChanges(changes = []) {
       ...[...byId.values()].filter((x) => x && !known.has(x.id)),
     ].filter(Boolean);
   });
-  return persist();
+  return cloudOn() ? sendChanges(changes) : persist();
 }
 
 function persist() {
@@ -93,6 +94,7 @@ function adoptStored(raw) {
 
 /* Lê a base salva. Devolve true se havia uma versão diferente da que está na tela. */
 function loadStored() {
+  if (cloudOn()) return false;
   const stored = storage.read();
   if (stored === null || stored === lastRaw) return false;
   adoptStored(stored);

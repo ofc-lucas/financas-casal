@@ -24,6 +24,8 @@ App de controle financeiro para casal. Site estático: HTML, CSS e JavaScript pu
 | `js/ajuda.js` | Botões “?” e aba “Aprender a usar” |
 | `js/interface.js` | Avisos, janelas, campos, tabelas e gráficos |
 | `js/movimentacoes.js` | Tela e cadastro de movimentações |
+| `js/nuvem.js` | Nuvem do casal: login e sincronização. Único arquivo que conhece o Firebase |
+| `bibliotecas/firebase/` | Biblioteca oficial do Firebase, carregada só por quem usa a nuvem |
 | `js/avatares.js` | Avatares com emoji e cor |
 | `js/receber.js` | Compras divididas com outras pessoas e tela “Compras de outras pessoas” |
 | `js/contas.js` | Cartões, faturas e contas recorrentes |

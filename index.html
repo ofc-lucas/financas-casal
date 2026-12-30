@@ -25,6 +25,7 @@
 <button id="helpBtn" class="help" onclick="toggleScreenHelp()" aria-label="Como usar esta tela" aria-expanded="false">?</button>
 </div>
 <div class="row">
+<button id="cloudStatus" onclick="go('settings')" hidden></button>
 <button onclick="changeMonth(-1)" aria-label="Mês anterior">‹</button>
 <input id="period" type="month" aria-label="Mês exibido" onchange="setMonth(this.value)">
 <button onclick="changeMonth(1)" aria-label="Próximo mês">›</button>
@@ -47,6 +48,7 @@
 <script src="js/ajuda-textos.js"></script>
 <script src="js/ajuda.js"></script>
 <script src="js/interface.js"></script>
+<script src="js/nuvem.js"></script>
 <script src="js/avatares.js"></script>
 <script src="js/receber.js"></script>
 <script src="js/movimentacoes.js"></script>

@@ -96,7 +96,13 @@ function drawPage() {
   pruneSelection();
   document.body.classList.toggle("dark", !!S.settings.dark);
   document.body.classList.toggle("hide-hints", training().hideHints);
-  document.body.classList.toggle("blocked", !!blocked);
+  const waiting = cloudOn() && cloud.state !== "ready";
+  document.body.classList.toggle("blocked", !!blocked || waiting);
+  drawCloudStatus();
+  if (waiting) {
+    $("#content").innerHTML = viewCloud();
+    return;
+  }
   if (blocked) {
     $("#content").innerHTML = viewRecovery();
     return;
@@ -132,7 +138,7 @@ function drawPage() {
   };
   $("#helpBtn").hidden = ui.page === "learn";
   $("#helpBtn").setAttribute("aria-expanded", String(ui.help));
-  $("#content").innerHTML = screenHelp() + welcome() + views[ui.page]();
+  $("#content").innerHTML = screenHelp() + cloudNotice() + welcome() + views[ui.page]();
   labelCells();
   if (ui.page === "movements") bindMovementFilters();
 }
@@ -140,7 +146,9 @@ function drawPage() {
 /* Inicialização defensiva: falhas não descartam silenciosamente a base. */
 function init() {
   try {
-    loadStored();
+    const mode = cloudAvailable() && storage.readCloudMode();
+    if (mode) startCloud(mode);
+    else loadStored();
   } catch (e) {
     toast("O armazenamento deste navegador está indisponível: nada será salvo. " + e.message, true);
   }
@@ -151,7 +159,7 @@ function init() {
   });
   storage.watch(syncFromOtherTab);
   window.addEventListener("beforeunload", (e) => {
-    if (unsaved) e.preventDefault();
+    if (unsaved || cloud.sending || (cloud.pending && !cloud.trusted)) e.preventDefault();
   });
 }
 

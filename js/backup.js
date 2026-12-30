@@ -7,6 +7,11 @@ function exportJSON() {
     `financas_v5_${today()}.json`,
     "application/json",
   );
+  try {
+    storage.writeBackupDay(today());
+  } catch (e) {
+    // Sem espaço no navegador: o backup saiu; só o lembrete fica sem a data.
+  }
   toast("Backup exportado, sem chaves de API.");
 }
 
@@ -43,23 +48,37 @@ function resetScreen() {
   render();
 }
 
-function replaceImported(next, legacy = false) {
+/* Troca a base em uso: a deste navegador ou a da nuvem. */
+async function replaceBase(next) {
+  if (cloudOn()) await replaceCloud(next);
+  else replaceState(next);
+}
+
+/* Lembra que a nuvem é dos dois. */
+const forBoth = () => (cloudOn() ? "\nIsto vale para os dois, em todos os aparelhos." : "");
+
+async function replaceImported(next, legacy = false) {
   const warning = legacy
     ? "\nDados antigos serão migrados. Revise contas criadas, saldos iniciais e ciclos de fatura. Chaves antigas não serão importadas."
     : "";
-  if (!confirm("Substituir a base atual? Um backup pré-importação será salvo." + warning)) return;
+  if (!confirm("Substituir a base atual? Um backup pré-importação será salvo." + forBoth() + warning)) return;
   try {
-    replaceState(next);
+    await replaceBase(next);
     resetScreen();
     toast("Importação concluída. Revise os saldos e as faturas.");
   } catch (e) {
-    toast("Não foi possível salvar a importação. A base em memória não foi substituída. Exporte seus dados.", true);
+    toast(
+      cloudOn()
+        ? "A importação não terminou: " + e.message
+        : "Não foi possível salvar a importação. A base em memória não foi substituída. Exporte seus dados.",
+      true,
+    );
   }
 }
 
 function recoverPrevious() {
   try {
-    const raw = storage.readPrevious();
+    const raw = cloudOn() ? storage.readPreviousCloud() : storage.readPrevious();
     if (!raw) throw Error("Não há backup pré-importação.");
     replaceImported(validateState(JSON.parse(raw)));
   } catch (e) {
@@ -89,11 +108,11 @@ function importLegacyBrowser() {
   }
 }
 
-function clearAll() {
-  if (!confirm("Apagar os dados desta versão? Os dados antigos não serão apagados.")) return;
+async function clearAll() {
+  if (!confirm("Apagar os dados desta versão? Os dados antigos não serão apagados." + forBoth())) return;
   if (!confirm("Exporte um JSON antes. Confirmar exclusão?")) return;
   try {
-    replaceState(fresh());
+    await replaceBase(fresh());
     resetScreen();
     toast("Base reiniciada; backup anterior disponível.");
   } catch (e) {

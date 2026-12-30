@@ -19,8 +19,8 @@ SITUAÇÃO ATUAL (29/12/2026)
 PRÓXIMOS PASSOS
 ---------------
 1. Levar os dados do computador para o site: Exportar JSON em um, Importar JSON no outro.
-2. Firebase (PLANO-FIREBASE.md, aprovado). Com o casal: etapa 0 (backup) e etapa 1 (criar o projeto no painel).
-3. Depois que o casal enviar o firebaseConfig: etapa 3 (login) e etapa 4 (sincronizar), só com dados inventados.
+2. Firebase (PLANO-FIREBASE.md): com autorização, levar à main. A nuvem é opcional: quem não entra não nota diferença.
+3. Com o casal: fechar o cadastro no painel (em 30/12 parecia aberto), backup e etapa 5 (enviar os dados reais).
    O repositório só fica privado na última etapa: antes disso, o site atual sairia do ar.
 
 Ideias ainda não aprovadas
@@ -31,6 +31,10 @@ Ideias ainda não aprovadas
 
 DECISÕES QUE VALEM
 ------------------
+Nuvem
+- Login com e-mail e senha. As duas pessoas veem e alteram tudo. Mesmo registro: vale a última mudança.
+- Importar JSON ou apagar os dados vale para os dois, com backup automático antes.
+
 Cartão e parcelas
 - Compra no dia do fechamento entra na próxima fatura.
 - Em compra parcelada marcada como paga, só a primeira parcela nasce paga.
@@ -74,6 +78,12 @@ Importação de planilhas
 
 HISTÓRICO
 ---------
+30/12/2026 - Nuvem do casal (login e sincronização)
+- Caixa nova em Configurações: entrar, enviar os dados, ver o estado e sair. Fica em js/nuvem.js.
+- A base do navegador não é alterada pela nuvem. Tema e assistente continuam em cada aparelho.
+- Registro que contradiz outro sai das contas e aparece em um aviso, sem travar o app.
+- Testado no emulador com dois aparelhos, queda de internet, terceira conta e 900 lançamentos inventados.
+
 30/12/2026 - Regras de segurança do Firebase
 - Plano aprovado: login com e-mail e senha, e as duas pessoas veem e alteram tudo.
 - firestore.rules libera só os membros do casal; 20 situações testadas no emulador. O app ainda não mudou.

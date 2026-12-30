@@ -18,7 +18,7 @@ const LESSONS = [
     tips: [
       "O mês escolhido no topo da página vale para quase todas as telas. Se um número parecer errado, confira primeiro o mês.",
       "O botão “?” ao lado do nome da tela explica aquela tela. Os “?” menores explicam uma caixa ou um campo.",
-      "Tudo fica salvo só neste navegador. Outro aparelho não vê os mesmos dados.",
+      "Tudo fica salvo só neste navegador. Para os dois verem os mesmos dados, use a etapa “Nuvem do casal”.",
     ],
     practice: "Use as setas ‹ e › no topo para ir ao mês anterior e voltar.",
     example: [
@@ -452,6 +452,31 @@ const LESSONS = [
     ],
   },
   {
+    id: "cloud",
+    page: "settings",
+    title: "☁️ Nuvem do casal",
+    goal: "Ver os mesmos dados no computador e no celular, com acesso só para vocês dois.",
+    steps: [
+      "Exporte um JSON do aparelho que tem os dados certos.",
+      "Nesse aparelho, em Configurações, na caixa “Nuvem do casal”, clique em “Entrar” e use o seu e-mail e senha.",
+      "Na tela “A nuvem está vazia”, clique em “Enviar os dados deste navegador” ou importe o JSON.",
+      "No outro aparelho, só entre com a outra conta. Os dados aparecem sozinhos.",
+    ],
+    tips: [
+      "O botão no alto da tela mostra se está salvo na nuvem, enviando ou sem internet.",
+      "Se a internet cair com o programa aberto, continue lançando: tudo é enviado quando ela voltar.",
+      "Se os dois mudarem o mesmo lançamento, vale a última mudança que chegar.",
+      "Só marque “aparelho de confiança” no seu celular ou computador. Ao sair, a cópia é apagada.",
+    ],
+    practice: "Lance uma despesa verdadeira em um aparelho e veja se ela aparece no outro.",
+    example: [
+      "Uma pessoa está no mercado, e a outra, em casa.",
+      "A primeira lança a compra no celular.",
+      "Em segundos, a compra aparece no computador da outra.",
+      "Os dois veem o mesmo saldo, sem trocar arquivos.",
+    ],
+  },
+  {
     id: "backup",
     page: "settings",
     title: "💾 Backup",
@@ -609,6 +634,18 @@ const BOX_HELP = {
   "Meios de pagamento": "Etiquetas para lembrar como foi pago, como Pix ou boleto. Não têm saldo.",
   "Categorias e orçamento": "Grupos de gastos e o limite mensal de cada um.",
   "Assistente IA": "Só é necessário para usar o Assistente IA. Quem não vai usar pode deixar esta caixa em branco.",
+  "Nuvem do casal":
+    "Guarda os dados na internet, com login, para vocês dois verem a mesma coisa. Só as contas liberadas no Firebase têm acesso. Os dados antigos deste navegador não são apagados.",
+  "Entre para ver os dados":
+    "Este aparelho já usou a nuvem. Entre de novo ou volte aos dados que estavam só neste navegador.",
+  "A nuvem está vazia":
+    "Aparece só na primeira vez. O que você enviar aqui será a base dos dois. O que está neste navegador continua guardado nele.",
+  "Os dados estão sendo trocados": "Alguém importou um backup ou apagou a base. Espere terminar para continuar.",
+  "Conta sem permissão": "Só as contas incluídas na lista “membros”, no painel do Firebase, veem os dados.",
+  "Atualize o programa": "Os aparelhos precisam usar a mesma versão. Recarregar a página costuma resolver.",
+  "Não foi possível abrir a nuvem": "Quase sempre é falta de internet. Nada foi apagado.",
+  "Abrindo a nuvem": "A primeira vez baixa tudo e demora mais. Depois, só as novidades.",
+  "Enviando para a nuvem": "Os dados são enviados e depois relidos para conferir se chegou tudo.",
   "Backup e recuperação":
     "Exportar JSON guarda uma cópia de tudo. Importar JSON substitui tudo pelo arquivo. CSV é só para abrir em planilha. “Apagar dados” zera esta base: exporte antes.",
   "Assistente financeiro":
@@ -661,6 +698,7 @@ const FORM_HELP = {
   "Editar projeto": "Ajuste o plano. Etapas mantidas com o mesmo nome continuam marcadas como concluídas.",
   "Nova pessoa":
     "Cadastre alguém da casa que gasta, recebe ou é responsável por contas. Quem só deve dinheiro a vocês é cadastrado em “Compras de outras pessoas”.",
+  "Entrar na nuvem": "Use uma das contas criadas no Firebase. A senha é a deste programa, não a do seu e-mail.",
   "Editar pessoa": "O novo nome e o avatar aparecerão também nos lançamentos antigos.",
   "Cadastrar quem deve":
     "Cadastre quem usa o cartão de vocês ou deve dinheiro a vocês. O avatar ajuda a achar a pessoa na lista.",

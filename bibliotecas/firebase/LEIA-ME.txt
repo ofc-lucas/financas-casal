@@ -1,0 +1,4 @@
+Biblioteca oficial do Firebase para JavaScript, versão 13.5.1, licença Apache 2.0.
+Origem: pacote "firebase" do npm (arquivos firebase-*-compat.js, sem alterações além da linha sourceMappingURL).
+Fica copiada aqui para o app não depender de outro site. Só é carregada por quem usa a nuvem.
+Para atualizar: baixar o pacote novo, trocar os três arquivos juntos e rodar os testes.

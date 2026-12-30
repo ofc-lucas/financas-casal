@@ -26,7 +26,7 @@ test("toda caixa e todo indicador têm explicação",()=>{
   var faltam=[],original=helpFor;helpFor=(t,titulo)=>{const x=original(t,titulo);if(t===BOX_HELP&&!x)faltam.push(titulo);return x};
   startImport("x",{format:"tabs",label:"",rows:[{kind:"expense",amount:1,my:"2026-01",day:1,description:"x",n:0,total:0,card:"V",who:"Ana",sheet:"",warn:""}],checks:[],skipped:[],cards:{}});
   Object.keys(pages).forEach(p=>go(p));
-  S.vouchers=[];go("vouchers");ui.person="p1";go("home");go("dashboard")`);
+  ["login","empty","partial","denied","version","error","loading"].forEach(s=>{cloud.state=s;drawPage()});cloud.sending=true;drawPage();cloud.sending=false;cloud.state="off";S.vouchers=[];go("vouchers");ui.person="p1";go("home");go("dashboard")`);
   assert.equal(app.run(`faltam.join()`),"");
 });
 
@@ -34,7 +34,7 @@ test("toda janela tem explicação",()=>{
   const app=abrirApp();
   app.run(`criar({count:"2"});criar({paid:undefined});criar({mode:"credit",card:"c1"});
   applyChanges([put("bills",{id:"b",name:"Luz",amount:1,dueDay:1,start:"2026-12",recurrence:"monthly",active:true}),put("goals",{id:"g",name:"M",target:1,deadline:"",account:"a2"}),put("assets",{id:"x",name:"x",amount:1,date:"2026-01-01"}),put("projects",{id:"p",name:"P",amount:1,count:1,start:"2026-01-01",end:"",milestones:[]})]);
-  var titulos=[];modal=t=>titulos.push(t);movementFields=()=>{};
+  var titulos=[];modal=t=>titulos.push(t);cloudLogin();movementFields=()=>{};
   movement();movement("",S.transactions[2].id);editMovement(S.transactions[0].id);deleteMovement(S.transactions[0].id);payExpense(S.transactions[2].id);
   ui.filters.month="";ui.selected.add(S.transactions[2].id);bulkPay();
   S.transactions.push({id:"tarde",kind:"expense",amount:1,date:"2026-01-05",due:"2026-01-05",person:"p1",cat:S.categories[0].id,payment:{date:"2026-12-28",account:"wallet",person:"p1"}});payExpense("tarde");fixPaymentDates("2026-01");invoiceDetails("c1","2026-12");payInvoice("c1","2026-12");editIncome();applyChanges([put("incomes",{id:"r",name:"Salário",amount:1,day:5,start:"2026-12",recurrence:"monthly",person:"p1",account:"wallet",active:true})]);editIncome("r");receiveIncome("r","2026-12");editPlan("2026-12");editBill();editBill("b");payBill("b","2026-12");
